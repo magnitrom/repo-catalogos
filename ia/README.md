@@ -40,6 +40,7 @@ ia/
 | 2026-12-09 | Definición de cómo documentar el uso de IA                                                                                                                        | `prompts/002-documentacion-ia.md`, `planes/002-estrategia-documentacion-ia.md` |
 | 2026-12-09 | Gobernanza de la API y del Front, CHANGELOG, AGENTS.md y CONTEXT.md; tabla de conflictos del enunciado con prácticas seguras                                      | `prompts/003-gobernanza.md`, `planes/003-conflictos-enunciado.md`              |
 | 2026-12-09 | Decisión de la persona sobre los 16 conflictos (práctica segura en todos); 25 ADR, sección 8 de las gobernanzas, tablas «Diferencias con el enunciado», CHANGELOG | `prompts/004-decisiones-conflictos.md`                                         |
+| 2026-12-09 | Commits de la documentación, raíz del repositorio (README, compose, CSV, env) y estructura inicial de la API y del Front                                          | `prompts/005-commits-raiz-y-estructura.md`                                     |
 
 El repositorio contiene la API (`be-catalogos-productos/`, NestJS) y el Front
 (`fe-catalogos-productos/`, Next.js). Esta carpeta `ia/` es única y vive en la raíz; cada entrada
