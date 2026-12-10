@@ -18,6 +18,9 @@ Todos los cambios notables del Front se documentan aquí. El formato sigue
   sesión vencida (HU-03).
 - Marco de la aplicación: barra lateral contraíble, encabezado con buscador y menú de usuario con
   rol y cierre de sesión, barra inferior en móvil (HU-03).
+- Catálogo en columnas: categoría, subcategoría y productos, con la selección en la URL (HU-02).
+- Listado de productos con búsqueda por descripción o UPC, detalle con etiqueta de código de
+  barras, alta y edición con vista previa, y eliminación con confirmación (HU-02).
 - Pantalla de usuarios: roles, permisos y restablecimiento de contraseña con la temporal mostrada
   una sola vez (HU-03, ADR-018).
 - Datos de maquetación en `lib/api` con la firma y los errores del contrato, hasta que la API
