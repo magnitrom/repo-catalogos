@@ -1,49 +1,118 @@
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@import 'tailwindcss';
+
+/*
+ * Tokens de la línea gráfica «la etiqueta de góndola» (docs/design/mockups.html).
+ * Se borra la paleta por defecto de Tailwind para que solo existan los colores aprobados.
+ */
+@theme {
+  --color-*: initial;
+  --color-white: #fff;
+  --color-ink: #1a2138;
+  --color-ink-2: #2b3352;
+  --color-paper: #f2f4f7;
+  --color-surface: #fff;
+  --color-surface-2: #f7f8fa;
+  --color-line: #d8dde6;
+  --color-line-strong: #b9c1cf;
+  --color-muted: #586176;
+  --color-signal: #ffd23f;
+  --color-signal-soft: #fff3bf;
+  --color-danger: #b42318;
+  --color-danger-soft: #fdecea;
+  --color-danger-line: #f4c7c3;
+  --color-danger-ink: #7a1a12;
+  --color-success: #1c7c54;
+  --color-success-soft: #e6f4ec;
+  --color-warn: #8a5100;
+  --color-warn-soft: #fff4e0;
+  --color-warn-line: #f1d7a8;
+  --color-warn-ink: #5c3700;
+  --color-info-soft: #eef0f6;
+
+  /* Un color por pasillo (categoría); siempre acompaña al código, nunca lo reemplaza. */
+  --color-aisle-beb: #2563c9;
+  --color-aisle-lac: #6e56cf;
+  --color-aisle-snk: #d2602a;
+  --color-aisle-lim: #13896f;
+  --color-aisle-pan: #9a6a14;
+  --color-aisle-none: #7a8296;
+
+  --radius-tag: 4px;
+  --radius-control: 6px;
+  --radius-panel: 12px;
+  --radius-dialog: 14px;
+
+  --font-sans: var(--font-archivo), system-ui, sans-serif;
+
+  --shadow-float: 0 12px 32px rgb(26 33 56 / 0.18), 0 2px 6px rgb(26 33 56 / 0.08);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* Escala tipográfica: el eje de ancho de Archivo es parte de la identidad. */
+@utility type-screen {
+  font-size: 30px;
+  line-height: 36px;
+  font-weight: 750;
+  font-stretch: 112%;
+}
+@utility type-section {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 700;
+  font-stretch: 106%;
+}
+@utility type-dialog {
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 750;
+  font-stretch: 108%;
+}
+@utility type-wordmark {
+  font-weight: 800;
+  font-stretch: 118%;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+@utility upc {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+/* Foco del teclado: un anillo de un solo color separado del control. */
+@utility focus-ring {
+  &:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+}
+@utility focus-ring-dark {
+  &:focus-visible {
+    outline: 2px solid var(--color-signal);
+    outline-offset: 2px;
   }
 }
 
-html {
-  height: 100%;
-}
-
-html,
-body {
-  max-width: 100vw;
-  overflow-x: hidden;
-}
-
-body {
-  min-height: 100%;
-  display: flex;
-  flex-direction: column;
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-* {
-  box-sizing: border-box;
-  padding: 0;
-  margin: 0;
-}
-
-a {
-  color: inherit;
-  text-decoration: none;
-}
-
-@media (prefers-color-scheme: dark) {
+@layer base {
   html {
-    color-scheme: dark;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-size: 16px;
+    line-height: 24px;
+  }
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
   }
 }
