@@ -9,7 +9,7 @@ import type { SubCategoryLookup } from './sub-category-lookup.port';
 
 /**
  * Alta de un producto. Orden de los chequeos: UPC válido, referencias y pertenencia (400), UPC
- * repetido (409). La auditoría la pone el servidor (ADR-014).
+ * repetido (409). La auditoría la pone el servidor (ADR-022).
  */
 export class CreateProduct {
   constructor(

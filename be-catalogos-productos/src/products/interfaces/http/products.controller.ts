@@ -51,7 +51,7 @@ function toResponse(product: ProductRecord): ProductResponse {
 }
 
 /**
- * CRUD de productos (diseño HU-02). La auditoría la pone el servidor (ADR-014) y el UPC es fijo
+ * CRUD de productos (diseño HU-02). La auditoría la pone el servidor (ADR-022) y el UPC es fijo
  * desde el alta (ADR-021). Gana el último que guarda.
  */
 @ApiTags(Route.Products)
