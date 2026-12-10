@@ -13,11 +13,18 @@ import type { CatalogSource } from '../../application/catalog-source.port';
 import { LoadCatalog } from '../../application/load-catalog.use-case';
 import type { LoadReport } from '../../application/load-report.port';
 import type { LoadRepository } from '../../application/load-repository.port';
+import { ImportEngine } from '../../application/import-engine';
+import type { ImportRegistry } from '../../application/import-registry.port';
+import { ImportProgressTracker } from '../../application/import-progress';
 import { CsvCatalogSource } from '../../infrastructure/csv-catalog-source';
+import { PrismaImportRegistry } from '../../infrastructure/prisma-import-registry';
 import { JsonLoadReport } from '../../infrastructure/json-load-report';
 import { PrismaLoadRepository } from '../../infrastructure/prisma-load-repository';
 
-/** Contexto mínimo del comando `npm run db:load`: sin servidor HTTP (ADR-012). */
+/**
+ * Contexto mínimo del comando `npm run db:load`: sin servidor HTTP (ADR-012). Registra la carga en
+ * el histórico como `source: cli` (ADR-023).
+ */
 @Module({
   imports: [AppConfigModule, PrismaModule],
   providers: [
@@ -34,22 +41,29 @@ import { PrismaLoadRepository } from '../../infrastructure/prisma-load-repositor
     },
     { provide: InjectionToken.PasswordHasher, useClass: BcryptPasswordHasher },
     { provide: InjectionToken.Clock, useClass: SystemClock },
+    { provide: InjectionToken.ImportRegistry, useClass: PrismaImportRegistry },
+    {
+      provide: ImportEngine,
+      inject: [InjectionToken.LoadRepository, InjectionToken.PasswordHasher, InjectionToken.Clock],
+      useFactory: (repository: LoadRepository, hasher: PasswordHasher, clock: Clock) =>
+        new ImportEngine(repository, hasher, clock, new ImportProgressTracker()),
+    },
     {
       provide: LoadCatalog,
       inject: [
         InjectionToken.CatalogSource,
-        InjectionToken.LoadRepository,
+        ImportEngine,
+        InjectionToken.ImportRegistry,
         InjectionToken.LoadReport,
-        InjectionToken.PasswordHasher,
         InjectionToken.Clock,
       ],
       useFactory: (
         source: CatalogSource,
-        repository: LoadRepository,
+        engine: ImportEngine,
+        registry: ImportRegistry,
         report: LoadReport,
-        hasher: PasswordHasher,
         clock: Clock,
-      ) => new LoadCatalog(source, repository, report, hasher, clock),
+      ) => new LoadCatalog(source, engine, registry, report, clock),
     },
   ],
 })

@@ -18,6 +18,11 @@ export enum Route {
   ProductById = 'products/:id',
   Categories = 'categories',
   SubCategories = 'categories/:categoryCode/subcategories',
+  Imports = 'imports',
+  ImportById = 'imports/:id',
+  ImportProgress = 'imports/:id/progress',
+  ImportRows = 'imports/:id/rows',
+  ImportReport = 'imports/:id/report',
 }
 
 /** Parámetros de ruta (`:username`, `:code`, `:id`, `:categoryCode`). */

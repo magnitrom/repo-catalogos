@@ -38,6 +38,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
   private toBody(exception: unknown, requestId: string): ErrorBody {
     if (exception instanceof DomainError) {
       const body = base(DOMAIN_ERROR_STATUS[exception.code], exception.message, requestId);
+      if (exception.details) return { ...body, details: [...exception.details] };
       return exception.field
         ? { ...body, details: [{ field: exception.field, message: exception.message }] }
         : body;

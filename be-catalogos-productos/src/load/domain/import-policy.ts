@@ -6,11 +6,12 @@ import {
   UPC_CODE_LENGTH,
 } from '../../common/constants';
 import { parseIsoUtc, toIsoUtc, utcDate } from '../../common/domain/iso-date';
-import { CsvColumn, ImportOutcome, ImportReason } from '../../common/enums';
+import { CsvColumn, ImportField, ImportOutcome, ImportReason } from '../../common/enums';
 import { UpcCode } from '../../products/domain/upc-code';
+import { fieldIndex, REFERENCE_LAYOUT, type RowLayout } from './column-mapping';
 import { finding, type ImportFinding } from './import-finding';
 
-/** Fila tal como sale del archivo, con su número de línea real. */
+/** Fila tal como sale del archivo (celdas en el orden del archivo), con su número de línea real. */
 export interface RawRow {
   line: number;
   fields: string[];
@@ -81,19 +82,21 @@ function parseDate(column: CsvColumn, value: string, f: Findings): Date | null {
  * Evalúa una fila con las reglas 1 a 9 del diseño (ia/planes/004, sección 6). Los duplicados entre
  * filas (reglas 10 y 11) dependen del resto del archivo y los resuelve el caso de uso.
  */
-export function evaluateRow(raw: RawRow): RowEvaluation {
+export function evaluateRow(raw: RawRow, layout: RowLayout = REFERENCE_LAYOUT): RowEvaluation {
   const f = new Findings();
-  const base = { line: raw.line, sourceId: (raw.fields[0] ?? '').trim(), original: raw.fields };
+  // Las celdas en el orden de la cabecera de referencia; un campo sin columna entra vacío.
+  const fields = layout.indexes.map((i) => (i === null ? '' : (raw.fields[i] ?? '')));
+  const base = { line: raw.line, sourceId: (fields[0] ?? '').trim(), original: raw.fields };
 
   // Regla 1: columnas. Una coma sin comillas desplaza todo; no se adivina qué columna sobra.
-  if (raw.fields.length !== CSV_HEADER.length) {
-    f.rejections.push(finding(ImportReason.ColumnCount, CSV_HEADER.length, raw.fields.length));
+  if (raw.fields.length !== layout.columnCount) {
+    f.rejections.push(finding(ImportReason.ColumnCount, layout.columnCount, raw.fields.length));
     return { ...base, outcome: f.outcome(), reasons: f.reasons(), row: null };
   }
 
   // Regla 2: espacios al borde.
-  const trimmed = raw.fields.map((v) => v.trim());
-  const spaced = CSV_HEADER.filter((_, i) => trimmed[i] !== raw.fields[i]);
+  const trimmed = fields.map((v) => v.trim());
+  const spaced = CSV_HEADER.filter((_, i) => trimmed[i] !== fields[i]);
   if (spaced.length > 0)
     f.normalizations.push(finding(ImportReason.TrimmedSpaces, spaced.join(LIST_SEPARATOR)));
 
@@ -139,8 +142,11 @@ export function evaluateRow(raw: RawRow): RowEvaluation {
     f.observations.push(finding(ImportReason.UpdatedBeforeAdded));
   }
 
-  // Regla 9: descripción opcional.
-  if (description === '') f.observations.push(finding(ImportReason.EmptyDescription));
+  // Regla 9: descripción opcional. Si el mapeo no le dio columna, la ausencia es elegida.
+  const unmapped = (field: ImportField) => layout.indexes[fieldIndex(field)] === null;
+  if (description === '' && !unmapped(ImportField.UpcDescription)) {
+    f.observations.push(finding(ImportReason.EmptyDescription));
+  }
 
   if (addedBy === '') f.rejections.push(finding(ImportReason.MissingAuditUser, CsvColumn.AddedBy));
   if (modifiedBy === '') {
@@ -148,7 +154,9 @@ export function evaluateRow(raw: RawRow): RowEvaluation {
   }
 
   const sourceId = Patterns.NumericId.test(id) ? Number(id) : null;
-  if (sourceId === null) f.observations.push(finding(ImportReason.NonNumericSourceId, id));
+  if (sourceId === null && !unmapped(ImportField.SourceId)) {
+    f.observations.push(finding(ImportReason.NonNumericSourceId, id));
+  }
 
   const outcome = f.outcome();
   const row: CatalogRow | null =

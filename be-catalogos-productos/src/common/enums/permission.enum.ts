@@ -10,4 +10,6 @@ export enum Permission {
   UsersManage = 'users:manage',
   RolesRead = 'roles:read',
   RolesManage = 'roles:manage',
+  ImportsRead = 'imports:read',
+  ImportsCreate = 'imports:create',
 }

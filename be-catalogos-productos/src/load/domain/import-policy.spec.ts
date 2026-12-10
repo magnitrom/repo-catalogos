@@ -165,3 +165,38 @@ describe('evaluateRow (política de importación)', () => {
     expect(r.original).toEqual(csv.split(','));
   });
 });
+
+describe('evaluateRow con un orden de columnas propio', () => {
+  const layout = { columnCount: 8, indexes: [null, 1, 0, 7, 2, 3, 4, 5, 6] };
+  const cells = [
+    '778100434956',
+    'Leche',
+    'LAC-LEC',
+    '2026-01-19T13:52:50Z',
+    '2026-01-31T14:36:50Z',
+    'a',
+    'b',
+    'LAC',
+  ];
+
+  it('evalúa la fila reordenada y conserva las celdas originales', () => {
+    const e = evaluateRow({ line: 2, fields: cells }, layout);
+    expect(e.row).toMatchObject({ upcCode: '778100434956', categoryCode: 'LAC', sourceId: null });
+    expect(e.original).toEqual(cells);
+    expect(e.sourceId).toBe('');
+  });
+
+  it('un Id de origen o una descripción sin columna no dejan observación', () => {
+    const noDescription = { columnCount: 8, indexes: [null, null, 0, 7, 2, 3, 4, 5, 6] };
+    const e = evaluateRow({ line: 2, fields: cells }, noDescription);
+    expect(e.outcome).toBe(ImportOutcome.Accepted);
+    expect(e.row?.upcDescription).toBeNull();
+  });
+
+  it('compara la cantidad de celdas contra el encabezado del archivo', () => {
+    const e = evaluateRow({ line: 3, fields: [...cells, 'x'] }, layout);
+    expect(e.outcome).toBe(ImportOutcome.Rejected);
+    expect(e.reasons[0]?.code).toBe(ImportReason.ColumnCount);
+    expect(e.reasons[0]?.message).toContain('8');
+  });
+});

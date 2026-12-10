@@ -37,4 +37,5 @@ export enum ListQueryParam {
   SubCategoryCode = 'subCategoryCode',
   Role = 'role',
   Active = 'active',
+  Outcome = 'outcome',
 }

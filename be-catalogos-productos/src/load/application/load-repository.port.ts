@@ -1,4 +1,5 @@
 import type { CatalogRow } from '../domain/import-policy';
+import type { LoadSummary, ReportRow } from './load-report.port';
 
 export interface LoadData {
   categories: string[];
@@ -21,10 +22,25 @@ export interface ApplyResult {
   insertedUsers: string[];
 }
 
+/** Cierre de una carga del histórico: su resumen y el detalle fila por fila. */
+export interface ImportCompletion {
+  finishedAt: Date;
+  summary: Omit<LoadSummary, 'reportPath'>;
+  rows: ReportRow[];
+}
+
+/** La carga del histórico que se cierra en la misma transacción que los productos. */
+export interface ImportRecord {
+  importId: number;
+  /** Arma el cierre con lo que se insertó; se llama dentro de la transacción. */
+  complete(result: ApplyResult): ImportCompletion;
+}
+
 /**
- * Persiste la carga en una sola transacción. Solo inserta lo que falta por clave natural
- * (código, UPC, usuario): nunca modifica ni borra lo existente.
+ * Persiste la carga en una sola transacción, junto con el cierre de la carga en el histórico. Solo
+ * inserta lo que falta por clave natural (código, UPC, usuario): nunca modifica ni borra lo
+ * existente.
  */
 export interface LoadRepository {
-  apply(data: LoadData): Promise<ApplyResult>;
+  apply(data: LoadData, record: ImportRecord): Promise<ApplyResult>;
 }

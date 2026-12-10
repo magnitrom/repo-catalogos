@@ -12,6 +12,8 @@ export const PERMISSION_DESCRIPTIONS: Readonly<Record<Permission, string>> = {
   [Permission.UsersManage]: 'Crear usuarios, cambiarles el rol y desactivarlos',
   [Permission.RolesRead]: 'Consultar roles y permisos',
   [Permission.RolesManage]: 'Crear, editar y eliminar roles',
+  [Permission.ImportsRead]: 'Consultar el histórico de cargas y sus reportes',
+  [Permission.ImportsCreate]: 'Cargar productos desde un archivo CSV',
 };
 
 /**
@@ -22,6 +24,8 @@ export const ADMIN_ONLY_PERMISSIONS: readonly Permission[] = [
   Permission.UsersManage,
   Permission.RolesManage,
   Permission.UsersResetPassword,
+  Permission.ImportsRead,
+  Permission.ImportsCreate,
 ];
 
 export interface RoleDefinition {
