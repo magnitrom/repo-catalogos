@@ -117,6 +117,9 @@ Abrir http://localhost:8080 y entrar con estos datos:
 
 ## 4. API
 
+Referencia completa de la API (variables, autenticación, carga, pruebas):
+[be-catalogos-productos/README.md](be-catalogos-productos/README.md).
+
 ### 4.1 Variables
 
 ```bash
@@ -219,6 +222,9 @@ compose, así que aquí no hace falta tocar `DATABASE_URL`. El puerto publicado 
 3.1). La comprobación es la misma del paso 4.6.
 
 ## 5. Front
+
+Referencia completa del Front (variables, pantallas por rol, arquitectura):
+[fe-catalogos-productos/README.md](fe-catalogos-productos/README.md).
 
 ### 5.1 Variables
 

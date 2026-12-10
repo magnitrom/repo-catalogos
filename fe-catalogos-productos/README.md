@@ -6,7 +6,11 @@ Front del Catálogo de Productos UPC. Next.js (App Router), React y TypeScript. 
 ## Requisitos
 
 Node.js 22 LTS y npm. La API (`be-catalogos-productos`) en marcha en `http://localhost:3000`, con
-su base migrada y cargada (ver su README).
+su base migrada y cargada (ver su [README](../be-catalogos-productos/README.md)).
+
+Esta sección cubre solo el Front. Para levantar todo en orden (base, API, carga inicial y Front),
+ver el [README de la raíz](../README.md); con más detalle y problemas frecuentes, la
+[guía local](../DESPLIEGUE.md).
 
 ## Cómo levantarlo
 
