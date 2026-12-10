@@ -74,6 +74,33 @@ describe('Productos (e2e)', () => {
     await app.close();
   });
 
+  describe('Conteos del catálogo', () => {
+    type Counted = { code: string; productCount: number };
+    const counts = async (url: string) => (await as(admin).get(url).expect(200)).body as Counted[];
+    const totalOf = async (query = '') =>
+      pageOf(await as(admin).get(`/products${query}`).expect(200)).total;
+    const countOf = (rows: Counted[], code: string) =>
+      rows.find((r) => r.code === code)?.productCount;
+
+    it('coinciden con los totales del listado', async () => {
+      const categories = await counts('/categories');
+      expect(categories.reduce((sum, c) => sum + c.productCount, 0)).toBe(await totalOf());
+      expect(countOf(categories, 'BEB')).toBe(await totalOf('?categoryCode=BEB'));
+      const subs = await counts('/categories/BEB/subcategories');
+      expect(subs.reduce((sum, s) => sum + s.productCount, 0)).toBe(countOf(categories, 'BEB'));
+      expect(countOf(subs, 'BEB-AGU')).toBe(await totalOf('?subCategoryCode=BEB-AGU'));
+    });
+
+    it('un producto nuevo suma uno a su subcategoría y a su categoría', async () => {
+      const before = [await counts('/categories'), await counts('/categories/BEB/subcategories')];
+      await as(admin).post('/products', valid).expect(201);
+      const after = [await counts('/categories'), await counts('/categories/BEB/subcategories')];
+      expect(countOf(after[0]!, 'BEB')).toBe(countOf(before[0]!, 'BEB')! + 1);
+      expect(countOf(after[1]!, 'BEB-AGU')).toBe(countOf(before[1]!, 'BEB-AGU')! + 1);
+      expect(countOf(after[1]!, 'BEB-JUG')).toBe(countOf(before[1]!, 'BEB-JUG'));
+    });
+  });
+
   describe('Listado', () => {
     const list = async (query = '') => pageOf(await as(admin).get(`/products${query}`).expect(200));
     const plain = (text: string) =>
