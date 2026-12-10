@@ -32,8 +32,7 @@ o volver a ejecutar `npm run build`.
 | ---------------------------- | ----------------------- | -------------------------------------------------------------------------------- |
 | `NEXT_PUBLIC_API_URL`        | `http://localhost:3000` | URL de la API.                                                                   |
 | `NEXT_PUBLIC_CATALOG_SOURCE` | `api`                   | Catálogo y productos desde la base; `mock` usa los datos de maquetación (D-10).  |
-| `NEXT_PUBLIC_IMPORTS_SOURCE` | `mock`                  | Carga masiva simulada en el navegador; `api` con una API que publique `/imports` |
-|                              |                         | (contrato 1.4).                                                                  |
+| `NEXT_PUBLIC_IMPORTS_SOURCE` | `api`                   | Carga masiva contra `/imports` (contrato 1.4); `mock` la simula en el navegador. |
 | `PORT`                       | `3001`                  | Puerto del Front.                                                                |
 
 Autenticación, usuarios y roles siempre van contra la API.

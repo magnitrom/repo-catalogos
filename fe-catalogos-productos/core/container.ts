@@ -60,7 +60,7 @@ export function createServices(config: ServicesConfig = Env) {
       tracked(useApi ? new HttpProductsGateway(http) : new MockProductsGateway()),
       { onWrite: catalog.clearCache },
     ),
-    /** Maquetación hasta que la API publique la carga masiva (contrato 1.4, SOL-002). */
+    /** Carga masiva contra la API (contrato 1.4) o, con `mock`, simulada en el navegador. */
     imports: createImportsUseCases(
       tracked(
         config.importsSource === DataSource.Api
