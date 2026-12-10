@@ -122,7 +122,7 @@ pantalla, no en cada componente hijo. Decisión D-03.
 - Estilos: CSS Modules, sin librería. Colores, espacios y tipografía en variables CSS de
   `app/globals.css`; sin valores sueltos repetidos. Decisión D-04.
 - Formularios: `react-hook-form` con resolver Zod. Errores debajo de cada campo; botón deshabilitado
-  mientras guarda. La auditoría se muestra de solo lectura y no se envía (ADR-014).
+  mientras guarda. La auditoría se muestra de solo lectura y no se envía (ADR-022).
 - Fechas: se muestran en formato legible (`dd/mm/yyyy HH:mm UTC`) y se envían en UTC ISO 8601
   `YYYY-MM-DDTHH:mm:ssZ`. Campos JSON en camelCase, como el contrato.
 - Variables de entorno: solo `NEXT_PUBLIC_API_URL` y `PORT`. No existe ninguna variable con el
@@ -214,7 +214,7 @@ Análisis previo en
 | 5   | Token en el body en escrituras            | Nunca; el navegador envía la cookie                     | 005 |
 | 10  | Eliminar con GET desde un enlace          | Botón → confirmación → `DELETE` por `lib/api`           | 010 |
 | 11  | `.env` commiteado                         | Solo `.env.example`; `cp .env.example .env`             | 011 |
-| 14  | Auditoría enviada por el Front            | Solo lectura en pantalla; no se envía                   | 014 |
+| 14  | Auditoría enviada por el Front            | Solo lectura en pantalla; no se envía                   | 022 |
 | 15  | Unicidad verificada con el listado        | Se muestra el 409 de la API bajo `upcCode`              | 015 |
 
 ## 9. Dependencias

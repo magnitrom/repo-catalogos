@@ -10,7 +10,7 @@ Todos los cambios notables de la API se documentan aquí. El formato sigue
 
 - Gobernanza del proyecto: reglas de arquitectura, convenciones, calidad, seguridad y entrega
   (`docs/GOVERNANCE.md`, `AGENTS.md`).
-- Registro de decisiones de arquitectura con 20 ADR sobre las diferencias con el enunciado
+- Registro de decisiones de arquitectura con 22 ADR sobre las diferencias con el enunciado
   (`docs/adr/`).
 - Esquema de base de datos completo: catálogo, productos, usuarios, roles, permisos y sesiones, con
   el código UPC único y validado como 12 dígitos (HU-01).
@@ -26,8 +26,16 @@ Todos los cambios notables de la API se documentan aquí. El formato sigue
   propios con un subconjunto de permisos (HU-03).
 - Formato único de error con identificador de petición, validación de los datos de entrada y
   documentación OpenAPI en `/docs` (HU-03).
+- Alta, consulta, edición y eliminación de productos, con categoría y subcategoría coherentes y la
+  auditoría fijada por el servidor (HU-02).
+- Consulta de categorías y subcategorías para los formularios del Front (HU-02).
+- Un manager consulta productos y catálogo pero no puede crearlos, editarlos ni eliminarlos (HU-04).
 
 ### Cambiado
+
+- El código UPC no se edita después del alta; para corregirlo se elimina el producto y se crea de
+  nuevo (ADR-021, HU-02).
+- Los campos de auditoría guardan usuarios de hasta 150 caracteres, como las cuentas (HU-02).
 
 - La carga inicial da al rol admin los permisos nuevos sin revertir lo que se haya editado de los
   demás roles (HU-03).
@@ -59,7 +67,7 @@ Todos los cambios notables de la API se documentan aquí. El formato sigue
 - No se versiona ningún archivo `.env`; se parte de `.env.example` (README).
 - La carga inicial se ejecuta solo desde un comando, no desde la red (HU-01).
 - El código UPC se guarda como texto de 12 dígitos para no perder ceros iniciales (HU-01, HU-02).
-- Las fechas y usuarios de auditoría los fija el servidor; lo que envíe el cliente se ignora
-  (HU-02).
+- Las fechas y usuarios de auditoría los fija el servidor; si el cliente los envía, la petición se
+  rechaza (HU-02).
 - La unicidad del UPC la garantiza la base de datos y la API responde 409 (HU-02).
 - La carga inicial rechaza con motivo las filas inválidas del CSV y deja un reporte (HU-01).

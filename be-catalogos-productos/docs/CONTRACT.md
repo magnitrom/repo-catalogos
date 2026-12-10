@@ -4,8 +4,13 @@ Para el equipo de Front. Describe lo que la API expone y cómo se usa desde el n
 API esté en ejecución, el contrato vivo está en `http://localhost:3000/docs` (OpenAPI); ante
 diferencia, manda OpenAPI y este archivo se corrige.
 
-Versión 1.1 · 2026-12-09 · Estado: autenticación, usuarios y roles implementados (HU-03); catálogo
-y productos acordados, pendientes de implementación.
+Versión 1.2 · 2026-12-09 · Estado: autenticación, usuarios y roles (HU-03), catálogo y productos
+(HU-02) implementados.
+
+Cambios desde 1.1: el UPC no se edita (ADR-021): en PUT y PATCH solo se acepta igual al actual y el
+409 queda solo en POST; categoría o subcategoría inexistente en el cuerpo → 400 (no 404); la API
+quita espacios y pasa los códigos a mayúsculas; PATCH `{}` y `null` en PATCH; `:id` inválido → 400;
+mensajes de 404 y 409; ediciones concurrentes: gana el último que guarda.
 
 Cambios desde 1.0: la cookie de access dura lo que la sesión; logout es público y revoca la sesión;
 contraseña temporal con cambio obligatorio (`mustChangePassword`, `POST /auth/change-password`,
@@ -88,21 +93,27 @@ Un solo formato para todo error:
 {
   "statusCode": 400,
   "error": "Bad Request",
-  "message": "El campo upcCode debe tener exactamente 12 dígitos",
+  "message": "La solicitud tiene datos inválidos",
   "requestId": "4f0c2a1e-9b5d-4a6f-8c3e-2d7b1a9f0e11",
-  "details": [{ "field": "upcCode", "message": "debe tener exactamente 12 dígitos" }]
+  "details": [
+    {
+      "field": "upcCode",
+      "message": "debe ser texto de exactamente 12 dígitos; se conservan los ceros a la izquierda"
+    }
+  ]
 }
 ```
 
 | Código | Cuándo                                                                                                                                  | `details`                   |
 | ------ | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| 400    | Campo obligatorio ausente, formato inválido, campo desconocido, subcategoría que no pertenece a la categoría                            | Lista `{ field, message }`  |
+| 400    | Campo obligatorio ausente, formato inválido, campo desconocido, `:id` que no es un entero positivo                                      | Lista `{ field, message }`  |
+| 400    | Categoría o subcategoría inexistente en el cuerpo, subcategoría de otra categoría, UPC distinto al actual al editar (ADR-021)           | `[{ field, message }]`      |
 | 400    | Contraseña actual incorrecta, nueva fuera de política o igual a la actual                                                               | —                           |
 | 400    | Restablecer, desactivarse o cambiarse el rol a uno mismo; rol del sistema; permiso desconocido o de admin; rol inexistente en el cuerpo | —                           |
 | 401    | Sin sesión, token inválido o vencido, login fallido, usuario desactivado                                                                | —                           |
 | 403    | Sin el permiso requerido, o contraseña temporal pendiente de cambio                                                                     | —                           |
-| 404    | Producto, categoría, subcategoría, usuario o rol inexistente en la ruta                                                                 | —                           |
-| 409    | `upcCode` ya existe en otro producto                                                                                                    | `[{ field: "upcCode", … }]` |
+| 404    | Producto, categoría, usuario o rol inexistente en la ruta                                                                               | —                           |
+| 409    | `upcCode` ya existe en otro producto (solo en `POST /products`)                                                                         | `[{ field: "upcCode", … }]` |
 | 409    | Usuario o rol ya existente, rol con usuarios, dejaría sin administradores activos                                                       | —                           |
 | 429    | Más de 5 intentos por minuto de login o refresh desde la misma IP                                                                       | —                           |
 | 503    | Base de datos no disponible (`/health`)                                                                                                 | —                           |
@@ -112,6 +123,12 @@ Mensajes de 401 que el Front puede mostrar tal cual: «Usuario o contraseña inc
 sesión para continuar», «La sesión expiró. Inicia sesión de nuevo». De 403: «No tienes permiso para
 esta acción», «Debes cambiar tu contraseña temporal antes de continuar». De 429: «Demasiados
 intentos. Espera un minuto e inténtalo de nuevo».
+
+Mensajes de productos y catálogo: 404 «El producto no existe», «La categoría no existe»; 409 «El
+código UPC ya existe»; 400 «La categoría indicada no existe», «La subcategoría indicada no existe»,
+«La subcategoría no pertenece a la categoría indicada», «El código UPC no se puede modificar; elimina
+el producto y créalo de nuevo». En los 400 y 409 de productos, `details` nombra el campo que el Front
+debe marcar.
 
 ## 5. Endpoints
 
@@ -223,7 +240,8 @@ soporte: `npm run user:reset-password -- <usuario>`.
 ]
 ```
 
-**GET /categories/:categoryCode/subcategories** · 404 si la categoría no existe.
+**GET /categories/:categoryCode/subcategories** · el código se acepta con espacios o minúsculas
+(`/categories/beb/subcategories`); 404 «La categoría no existe» si no existe.
 
 ```json
 [{ "code": "BEB-AGU", "name": "BEB-AGU", "categoryCode": "BEB" }]
@@ -266,20 +284,33 @@ desconocido.
 }
 ```
 
-| Campo             | Regla                                                              | Error     |
-| ----------------- | ------------------------------------------------------------------ | --------- |
-| `upcCode`         | Obligatorio, exactamente 12 dígitos, único                         | 400 / 409 |
-| `categoryCode`    | Obligatorio, categoría existente                                   | 400 / 404 |
-| `subCategoryCode` | Obligatorio, subcategoría existente y perteneciente a la categoría | 400 / 404 |
-| `upcDescription`  | Opcional, texto de hasta 200 caracteres, `null` si no viene        | 400       |
+| Campo             | Regla                                                                                    | Error     |
+| ----------------- | ---------------------------------------------------------------------------------------- | --------- |
+| `upcCode`         | Obligatorio, texto de exactamente 12 dígitos (un número JSON es 400), único              | 400 / 409 |
+| `categoryCode`    | Obligatorio, categoría existente                                                         | 400       |
+| `subCategoryCode` | Obligatorio, subcategoría existente y perteneciente a la categoría                       | 400       |
+| `upcDescription`  | Opcional, texto de hasta 200 caracteres; vacía, solo espacios o ausente se guarda `null` | 400       |
+
+La API quita los espacios alrededor de todos los textos y pasa `categoryCode` y `subCategoryCode` a
+mayúsculas (`" beb "` → `"BEB"`). El UPC no se rellena ni se corrige: 11 dígitos es 400. Orden de
+los chequeos: formato (400), producto inexistente (404), UPC distinto al actual y referencias (400),
+UPC repetido (409).
 
 Respuesta 201 con el `Product` creado.
 
-**PUT /products/:id** · mismo cuerpo que POST con los cuatro campos; `upcDescription` puede ser
-`null`. Reemplaza los cuatro.
+**PUT /products/:id** · mismo cuerpo que POST con los cuatro campos. `upcCode` debe ser igual al
+actual (ADR-021); `upcDescription` ausente o `null` queda `null`. Reemplaza descripción, categoría y
+subcategoría y actualiza `updatedDate` y `modifiedBy`.
 
 **PATCH /products/:id** · cualquier subconjunto de los cuatro campos; lo que no viene no cambia.
-Cambiar `upcCode` a uno que ya tiene otro producto: 409.
+`null` borra `upcDescription` y es 400 en los otros tres. Si cambia solo la categoría, la
+subcategoría actual debe pertenecer a la nueva. `upcCode`, si viene, debe ser igual al actual.
+`PATCH {}` (o solo el mismo UPC) responde 200 con el producto sin tocar la auditoría.
+
+`:id` que no es un entero positivo (`abc`, `1e3`, `0`, `-1`) o supera 2147483647 → 400 con
+`details` en `id`.
+
+Ediciones concurrentes: no hay control de versiones; gana el último que guarda.
 
 **DELETE /products/:id** → 204. Borrado definitivo.
 
@@ -436,7 +467,7 @@ interface Product {
   modifiedBy: string;
 }
 interface ProductInput {
-  // POST y PUT
+  // POST y PUT; en PUT, upcCode igual al actual (ADR-021)
   upcDescription?: string | null;
   upcCode: string;
   categoryCode: string;

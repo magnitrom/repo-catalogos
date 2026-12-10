@@ -12,6 +12,7 @@ export * from './metadata-key.enum';
 export * from './permission.enum';
 export * from './persistence-status.enum';
 export * from './prisma-error-code.enum';
+export * from './product-field.enum';
 export * from './role.enum';
 export * from './route.enum';
 export * from './token-status.enum';

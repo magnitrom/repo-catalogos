@@ -62,4 +62,19 @@ describe('Transversal (e2e)', () => {
     const res = await request(app.getHttpServer()).get('/docs-json').expect(200);
     expect((res.body as { openapi: string }).openapi).toMatch(/^3\./);
   });
+
+  it('documenta upcDescription como texto en la entrada y la salida de productos', async () => {
+    const res = await request(app.getHttpServer()).get('/docs-json').expect(200);
+    const schemas = (
+      res.body as {
+        components: { schemas: Record<string, { properties: Record<string, { type?: string }> }> };
+      }
+    ).components.schemas;
+    for (const name of ['ProductBodyDto', 'ProductPatchDto', 'ProductResponse']) {
+      expect({ name, type: schemas[name]?.properties.upcDescription?.type }).toEqual({
+        name,
+        type: 'string',
+      });
+    }
+  });
 });

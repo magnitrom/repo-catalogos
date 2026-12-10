@@ -1,4 +1,5 @@
 import { ArgumentsHost, Logger, NotFoundException } from '@nestjs/common';
+import { DuplicateUpcCodeError, ProductNotFoundError } from '../../products/domain/products.errors';
 import { InvalidUpcCodeError } from '../../products/domain/upc-code';
 import { GlobalExceptionFilter } from './global-exception.filter';
 import { ValidationFailedException } from './validation-failed.exception';
@@ -58,6 +59,30 @@ describe('GlobalExceptionFilter', () => {
       requestId: 'req-1',
     });
     expect(captured.body?.message).toContain('"123"');
+  });
+
+  it('agrega details con el campo de un error de dominio que lo declara', () => {
+    const captured: Captured = {};
+    new GlobalExceptionFilter(false).catch(new DuplicateUpcCodeError(), hostFor(captured));
+    expect(captured.status).toBe(409);
+    expect(captured.body).toMatchObject({
+      message: 'El código UPC ya existe',
+      details: [{ field: 'upcCode', message: 'El código UPC ya existe' }],
+    });
+  });
+
+  it('declara upcCode en details para un UPC inválido', () => {
+    const captured: Captured = {};
+    new GlobalExceptionFilter(false).catch(new InvalidUpcCodeError('123'), hostFor(captured));
+    expect(captured.body?.details).toEqual([{ field: 'upcCode', message: captured.body?.message }]);
+  });
+
+  it('no agrega details a un error de dominio sin campo', () => {
+    const captured: Captured = {};
+    new GlobalExceptionFilter(false).catch(new ProductNotFoundError(), hostFor(captured));
+    expect(captured.status).toBe(404);
+    expect(captured.body?.message).toBe('El producto no existe');
+    expect(captured.body).not.toHaveProperty('details');
   });
 
   it('conserva mensaje y details de una validación fallida', () => {

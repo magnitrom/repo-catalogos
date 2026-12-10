@@ -25,4 +25,11 @@ export const DOMAIN_ERROR_STATUS: Readonly<Record<DomainErrorCode, HttpStatus>> 
   [DomainErrorCode.UserAlreadyExists]: HttpStatus.CONFLICT,
   [DomainErrorCode.SelfModificationNotAllowed]: HttpStatus.BAD_REQUEST,
   [DomainErrorCode.LastActiveAdmin]: HttpStatus.CONFLICT,
+  [DomainErrorCode.ProductNotFound]: HttpStatus.NOT_FOUND,
+  [DomainErrorCode.CategoryNotFound]: HttpStatus.NOT_FOUND,
+  [DomainErrorCode.UnknownCategory]: HttpStatus.BAD_REQUEST,
+  [DomainErrorCode.UnknownSubCategory]: HttpStatus.BAD_REQUEST,
+  [DomainErrorCode.SubCategoryMismatch]: HttpStatus.BAD_REQUEST,
+  [DomainErrorCode.DuplicateUpcCode]: HttpStatus.CONFLICT,
+  [DomainErrorCode.UpcCodeImmutable]: HttpStatus.BAD_REQUEST,
 };
