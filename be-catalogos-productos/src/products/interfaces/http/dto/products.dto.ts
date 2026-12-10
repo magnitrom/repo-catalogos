@@ -1,18 +1,18 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
-import { IsNotEmpty, IsOptional, IsString, Matches, MaxLength, ValidateIf } from 'class-validator';
+import {
+  IsEnum,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+  ValidateIf,
+} from 'class-validator';
 import { Patterns, ProductLimits } from '../../../../common/constants';
+import { ProductSortField } from '../../../../common/enums';
+import { Trim, TrimUpper } from '../../../../common/http/dto-transforms';
+import { ListQueryDto } from '../../../../common/http/list-query.dto';
 import { VALIDATION_MESSAGES as V } from '../../../../common/messages';
-
-/** Quita los espacios alrededor; un valor que no es texto pasa intacto para que lo rechace `IsString`. */
-const Trim = () =>
-  Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value));
-
-/** Como `Trim`, y además a mayúsculas: los códigos del catálogo son `BEB`, `BEB-AGU`. */
-const TrimUpper = () =>
-  Transform(({ value }: { value: unknown }) =>
-    typeof value === 'string' ? value.trim().toUpperCase() : value,
-  );
 
 /** En PATCH, un campo obligatorio puede faltar pero no venir en `null` (`IsOptional` lo dejaría pasar). */
 const UnlessAbsent = () => ValidateIf((_: object, value: unknown) => value !== undefined);
@@ -100,4 +100,32 @@ export class ProductResponse {
   @ApiProperty({ example: '2026-12-09T12:00:00Z' }) updatedDate!: string;
   @ApiProperty({ example: 'admin@prueba.local' }) addedBy!: string;
   @ApiProperty({ example: 'admin@prueba.local' }) modifiedBy!: string;
+}
+
+/** Query de `GET /products` (diseño 010, 4.3). Un código de filtro inexistente da una página vacía. */
+export class ProductListQueryDto extends ListQueryDto {
+  @ApiPropertyOptional({ enum: ProductSortField, default: ProductSortField.Id })
+  @IsOptional()
+  @IsEnum(ProductSortField, { message: V.oneOf(Object.values(ProductSortField)) })
+  sort?: ProductSortField;
+
+  @ApiPropertyOptional({ example: 'BEB' })
+  @IsOptional()
+  @TrimUpper()
+  @IsString({ message: V.text })
+  categoryCode?: string;
+
+  @ApiPropertyOptional({ example: 'BEB-AGU' })
+  @IsOptional()
+  @TrimUpper()
+  @IsString({ message: V.text })
+  subCategoryCode?: string;
+}
+
+/** Sobre de `GET /products`. */
+export class ProductPageResponse {
+  @ApiProperty({ type: [ProductResponse] }) items!: ProductResponse[];
+  @ApiProperty({ example: 111 }) total!: number;
+  @ApiProperty({ example: 1 }) page!: number;
+  @ApiProperty({ example: 20 }) pageSize!: number;
 }

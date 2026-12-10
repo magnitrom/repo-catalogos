@@ -11,6 +11,8 @@ export const Patterns = {
   DayFirstDateTime: /^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})(?::(\d{2}))?$/,
   IsoMilliseconds: /\.\d{3}Z$/,
   NumericId: /^\d+$/,
+  /** Uno o más espacios seguidos (para `split`). */
+  Whitespace: /\s+/,
   /** Al menos una letra y un dígito en una contraseña nueva (cualquier alfabeto). */
   PasswordLetter: /\p{L}/u,
   PasswordDigit: /\p{Nd}/u,

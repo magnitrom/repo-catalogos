@@ -56,7 +56,11 @@ describe('Catálogo (e2e)', () => {
   it('lista las categorías ordenadas por código con name igual al código', async () => {
     const res = await get('/categories', manager).expect(200);
     expect(res.body).toEqual(
-      ['BEB', 'LAC', 'LIM', 'PAN', 'SNK'].map((code) => ({ code, name: code })),
+      ['BEB', 'LAC', 'LIM', 'PAN', 'SNK'].map((code) => ({
+        code,
+        name: code,
+        productCount: expect.any(Number) as number,
+      })),
     );
   });
 
@@ -67,6 +71,7 @@ describe('Catálogo (e2e)', () => {
         code,
         name: code,
         categoryCode: 'BEB',
+        productCount: expect.any(Number) as number,
       })),
     );
   });

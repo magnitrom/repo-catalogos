@@ -4,8 +4,13 @@ Para el equipo de Front. Describe lo que la API expone y cómo se usa desde el n
 API esté en ejecución, el contrato vivo está en `http://localhost:3000/docs` (OpenAPI); ante
 diferencia, manda OpenAPI y este archivo se corrige.
 
-Versión 1.2 · 2026-12-09 · Estado: autenticación, usuarios y roles (HU-03), catálogo y productos
-(HU-02) implementados.
+Versión 1.3 · 2026-12-09 · Estado: autenticación, usuarios y roles (HU-03), catálogo y productos
+(HU-02) implementados; búsqueda, filtros, orden y paginado en los listados.
+
+Cambios desde 1.2: `GET /products` y `GET /users` responden un sobre `Page<T>` en lugar de un
+arreglo y aceptan búsqueda, filtros, orden y paginado (5.6); `GET /categories` y
+`GET /categories/:categoryCode/subcategories` agregan `productCount`. Para el Front: la búsqueda, el
+orden y los conteos que la maqueta calcula en memoria pasan a la API.
 
 Cambios desde 1.1: el UPC no se edita (ADR-021): en PUT y PATCH solo se acepta igual al actual y el
 409 queda solo en POST; categoría o subcategoría inexistente en el cuerpo → 400 (no 404); la API
@@ -107,6 +112,7 @@ Un solo formato para todo error:
 | Código | Cuándo                                                                                                                                  | `details`                   |
 | ------ | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
 | 400    | Campo obligatorio ausente, formato inválido, campo desconocido, `:id` que no es un entero positivo                                      | Lista `{ field, message }`  |
+| 400    | Parámetro de listado desconocido o inválido (`page`, `pageSize`, `q`, `sort`, `order`, filtros; 5.6)                                    | Lista `{ field, message }`  |
 | 400    | Categoría o subcategoría inexistente en el cuerpo, subcategoría de otra categoría, UPC distinto al actual al editar (ADR-021)           | `[{ field, message }]`      |
 | 400    | Contraseña actual incorrecta, nueva fuera de política o igual a la actual                                                               | —                           |
 | 400    | Restablecer, desactivarse o cambiarse el rol a uno mismo; rol del sistema; permiso desconocido o de admin; rol inexistente en el cuerpo | —                           |
@@ -132,33 +138,33 @@ debe marcar.
 
 ## 5. Endpoints
 
-| Método | Ruta                                      | Permiso                | Respuesta              |
-| ------ | ----------------------------------------- | ---------------------- | ---------------------- |
-| POST   | `/auth/login`                             | —                      | 200 `Session`          |
-| POST   | `/auth/refresh`                           | cookie `refresh_token` | 200 `Session`          |
-| POST   | `/auth/logout`                            | — (público)            | 204                    |
-| GET    | `/auth/me`                                | sesión                 | 200 `User`             |
-| POST   | `/auth/change-password`                   | sesión                 | 204                    |
-| POST   | `/auth/users/:username/reset-password`    | `users:reset-password` | 200 `TempPassword`     |
-| GET    | `/permissions`                            | `roles:read`           | 200 `PermissionInfo[]` |
-| GET    | `/roles`                                  | `roles:read`           | 200 `RoleInfo[]`       |
-| GET    | `/roles/:code`                            | `roles:read`           | 200 `RoleInfo`         |
-| POST   | `/roles`                                  | `roles:manage`         | 201 `RoleInfo`         |
-| PUT    | `/roles/:code`                            | `roles:manage`         | 200 `RoleInfo`         |
-| DELETE | `/roles/:code`                            | `roles:manage`         | 204                    |
-| GET    | `/users`                                  | `users:read`           | 200 `ManagedUser[]`    |
-| GET    | `/users/:username`                        | `users:read`           | 200 `ManagedUser`      |
-| POST   | `/users`                                  | `users:manage`         | 201 `CreatedUser`      |
-| PATCH  | `/users/:username`                        | `users:manage`         | 200 `ManagedUser`      |
-| GET    | `/categories`                             | `catalog:read`         | 200 `Category[]`       |
-| GET    | `/categories/:categoryCode/subcategories` | `catalog:read`         | 200 `SubCategory[]`    |
-| GET    | `/products`                               | `products:read`        | 200 `Product[]`        |
-| GET    | `/products/:id`                           | `products:read`        | 200 `Product`          |
-| POST   | `/products`                               | `products:create`      | 201 `Product`          |
-| PUT    | `/products/:id`                           | `products:update`      | 200 `Product`          |
-| PATCH  | `/products/:id`                           | `products:update`      | 200 `Product`          |
-| DELETE | `/products/:id`                           | `products:delete`      | 204                    |
-| GET    | `/health`                                 | —                      | 200 / 503 `Health`     |
+| Método | Ruta                                      | Permiso                | Respuesta               |
+| ------ | ----------------------------------------- | ---------------------- | ----------------------- |
+| POST   | `/auth/login`                             | —                      | 200 `Session`           |
+| POST   | `/auth/refresh`                           | cookie `refresh_token` | 200 `Session`           |
+| POST   | `/auth/logout`                            | — (público)            | 204                     |
+| GET    | `/auth/me`                                | sesión                 | 200 `User`              |
+| POST   | `/auth/change-password`                   | sesión                 | 204                     |
+| POST   | `/auth/users/:username/reset-password`    | `users:reset-password` | 200 `TempPassword`      |
+| GET    | `/permissions`                            | `roles:read`           | 200 `PermissionInfo[]`  |
+| GET    | `/roles`                                  | `roles:read`           | 200 `RoleInfo[]`        |
+| GET    | `/roles/:code`                            | `roles:read`           | 200 `RoleInfo`          |
+| POST   | `/roles`                                  | `roles:manage`         | 201 `RoleInfo`          |
+| PUT    | `/roles/:code`                            | `roles:manage`         | 200 `RoleInfo`          |
+| DELETE | `/roles/:code`                            | `roles:manage`         | 204                     |
+| GET    | `/users`                                  | `users:read`           | 200 `Page<ManagedUser>` |
+| GET    | `/users/:username`                        | `users:read`           | 200 `ManagedUser`       |
+| POST   | `/users`                                  | `users:manage`         | 201 `CreatedUser`       |
+| PATCH  | `/users/:username`                        | `users:manage`         | 200 `ManagedUser`       |
+| GET    | `/categories`                             | `catalog:read`         | 200 `Category[]`        |
+| GET    | `/categories/:categoryCode/subcategories` | `catalog:read`         | 200 `SubCategory[]`     |
+| GET    | `/products`                               | `products:read`        | 200 `Page<Product>`     |
+| GET    | `/products/:id`                           | `products:read`        | 200 `Product`           |
+| POST   | `/products`                               | `products:create`      | 201 `Product`           |
+| PUT    | `/products/:id`                           | `products:update`      | 200 `Product`           |
+| PATCH  | `/products/:id`                           | `products:update`      | 200 `Product`           |
+| DELETE | `/products/:id`                           | `products:delete`      | 204                     |
+| GET    | `/health`                                 | —                      | 200 / 503 `Health`      |
 
 No existen `GET /auth/login`, `GET /products/:id/delete` ni `POST /load` (ver `docs/adr/`).
 
@@ -235,8 +241,8 @@ soporte: `npm run user:reset-password -- <usuario>`.
 
 ```json
 [
-  { "code": "BEB", "name": "BEB" },
-  { "code": "LAC", "name": "LAC" }
+  { "code": "BEB", "name": "BEB", "productCount": 38 },
+  { "code": "LAC", "name": "LAC", "productCount": 28 }
 ]
 ```
 
@@ -244,10 +250,15 @@ soporte: `npm run user:reset-password -- <usuario>`.
 (`/categories/beb/subcategories`); 404 «La categoría no existe» si no existe.
 
 ```json
-[{ "code": "BEB-AGU", "name": "BEB-AGU", "categoryCode": "BEB" }]
+[{ "code": "BEB-AGU", "name": "BEB-AGU", "categoryCode": "BEB", "productCount": 10 }]
 ```
 
 El nombre es igual al código porque el origen no trae nombres. Ordenados por código.
+
+`productCount` cuenta todos los productos de la categoría o subcategoría, sin búsqueda ni filtros;
+0 si no tiene. La categoría cuenta lo de sus subcategorías. El total del catálogo es la suma de las
+categorías o el `total` de `GET /products`; los productos de una subcategoría salen de
+`GET /products?subCategoryCode=BEB-AGU`.
 
 ### 5.3 Productos
 
@@ -271,7 +282,20 @@ Objeto `Product`:
 API con su reloj y el usuario de la sesión; si el Front los envía, responde 400 por campo
 desconocido.
 
-**GET /products** → `Product[]` completo, ordenado por `id`. Sin paginación.
+**GET /products** → `Page<Product>`, 20 por página ordenados por `id` si no se indica otra cosa.
+Parámetros (5.6):
+
+| Parámetro         | Regla                                                                                        |
+| ----------------- | -------------------------------------------------------------------------------------------- |
+| `q`               | La descripción contiene el texto sin distinguir mayúsculas ni tildes («azucar» encuentra     |
+|                   | «Azúcar»), o el texto sin espacios son solo dígitos y el UPC los contiene («0104»)           |
+| `categoryCode`    | Código exacto; se aceptan espacios y minúsculas (`beb`). Un código inexistente: página vacía |
+| `subCategoryCode` | Igual que `categoryCode`                                                                     |
+| `sort`            | `id`, `upcCode`, `upcDescription`, `categoryCode`, `subCategoryCode`, `dateAdded`,           |
+|                   | `updatedDate`, `addedBy`, `modifiedBy`                                                       |
+
+Los textos se ordenan en español («Á» junto a la «A», «Leche en Polvo» antes de «Leche Entera»),
+como `localeCompare(…, 'es')`. `upcDescription` `null` va al final en `asc` y al principio en `desc`.
 
 **POST /products**
 
@@ -355,7 +379,10 @@ permiso no existe o es exclusivo de admin.
 **DELETE /roles/:code** → 204. 400 si es un rol del sistema; 409 si tiene usuarios (también
 inactivos: cambiarlos de rol antes).
 
-**GET /users** → `ManagedUser[]` ordenados por antigüedad; **GET /users/:username** → `ManagedUser`.
+**GET /users** → `Page<ManagedUser>`, 20 por página ordenados por antigüedad (`id`) si no se
+indica otra cosa. Parámetros (5.6): `q` (el usuario contiene el texto, sin distinguir mayúsculas),
+`role` (código exacto del rol; un rol inexistente da página vacía), `active` (`true` o `false`) y
+`sort` (`id`, `username`, `role`, `active`, `createdAt`). **GET /users/:username** → `ManagedUser`.
 
 ```json
 {
@@ -377,6 +404,38 @@ usuario existe; 400 si el rol no existe.
 cuenta y cierra todas sus sesiones: su próxima petición y su login responden 401. `active: true` la
 reactiva sin tocar su contraseña. No hay borrado de usuarios. 400 sobre uno mismo o si el rol no
 existe; 409 si dejaría sin administradores activos.
+
+### 5.6 Listados: búsqueda, filtros, orden y paginado
+
+`GET /products` y `GET /users` responden un sobre con la página y el total:
+
+```json
+{
+  "items": [{ "id": 1, "upcCode": "010433218194", "…": "…" }],
+  "total": 111,
+  "page": 1,
+  "pageSize": 20
+}
+```
+
+`total` cuenta lo que cumple la búsqueda y los filtros, sin paginar: el número de páginas es
+`Math.ceil(total / pageSize)`. Una página más allá de la última responde 200 con `items: []` y el
+`total` real (pasa si se borra el último producto de la última página).
+
+| Parámetro  | Regla                                                         | Por defecto |
+| ---------- | ------------------------------------------------------------- | ----------- |
+| `page`     | Entero de 1 a 2147483647, escrito solo con dígitos            | `1`         |
+| `pageSize` | Entero de 1 a 100                                             | `20`        |
+| `q`        | Texto de hasta 100 caracteres; vacío o solo espacios no busca | —           |
+| `sort`     | Un campo ordenable del recurso                                | `id`        |
+| `order`    | `asc` o `desc`                                                | `asc`       |
+
+- Los filtros se combinan con `q` (y lógico): `GET /products?q=agua&categoryCode=BEB&page=2`.
+- `%`, `_` y `\` en `q` se buscan literales, no son comodines.
+- A igual valor del campo de orden, desempata el `id` en el mismo sentido: una fila no se repite ni
+  se salta entre páginas.
+- Parámetro desconocido o inválido (`page=0`, `page=1e3`, `pageSize=101`, `sort=password`,
+  `order=up`, `active=si`) → 400 con `details` en ese parámetro.
 
 ## 6. Esquemas para `lib/contracts/`
 
@@ -449,11 +508,46 @@ interface UserPatch {
 interface Category {
   code: string;
   name: string;
+  productCount: number;
 }
 interface SubCategory {
   code: string;
   name: string;
   categoryCode: string;
+  productCount: number;
+}
+interface Page<T> {
+  items: T[];
+  total: number; // filas que cumplen búsqueda y filtros
+  page: number;
+  pageSize: number;
+}
+type SortOrder = 'asc' | 'desc';
+interface ListQuery<S extends string> {
+  page?: number; // 1 por defecto
+  pageSize?: number; // 20 por defecto, máximo 100
+  q?: string; // hasta 100 caracteres
+  sort?: S; // 'id' por defecto
+  order?: SortOrder; // 'asc' por defecto
+}
+type ProductSortField =
+  | 'id'
+  | 'upcCode'
+  | 'upcDescription'
+  | 'categoryCode'
+  | 'subCategoryCode'
+  | 'dateAdded'
+  | 'updatedDate'
+  | 'addedBy'
+  | 'modifiedBy';
+interface ProductListQuery extends ListQuery<ProductSortField> {
+  categoryCode?: string;
+  subCategoryCode?: string;
+}
+type UserSortField = 'id' | 'username' | 'role' | 'active' | 'createdAt';
+interface UserListQuery extends ListQuery<UserSortField> {
+  role?: string;
+  active?: boolean;
 }
 interface Product {
   id: number;

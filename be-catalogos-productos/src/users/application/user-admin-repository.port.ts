@@ -1,8 +1,19 @@
+import type { Page, PageRequest } from '../../common/domain/page';
+import type { UserSortField } from '../../common/enums';
 import type { ManagedUserView, UserChange } from '../domain/managed-user';
+
+/** Consulta del listado de cuentas (diseño 010, 4.4). `role` llega en minúsculas. */
+export interface UserListQuery {
+  q?: string;
+  role?: string;
+  active?: boolean;
+  page: PageRequest<UserSortField>;
+}
 
 /** Cuentas vistas por quien las administra. */
 export interface UserAdminRepository {
-  list(): Promise<ManagedUserView[]>;
+  /** Una página que cumple la búsqueda y los filtros, con el total sin paginar. */
+  list(query: UserListQuery): Promise<Page<ManagedUserView>>;
   /** @param username ya normalizado. */
   findByUsername(username: string): Promise<ManagedUserView | null>;
   /**

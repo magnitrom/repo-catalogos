@@ -8,6 +8,7 @@ import { CatalogService, type CategoryView, type SubCategoryView } from './catal
 class CategoryResponse {
   @ApiProperty({ example: 'BEB' }) code!: string;
   @ApiProperty({ example: 'BEB' }) name!: string;
+  @ApiProperty({ example: 42, description: 'Productos registrados' }) productCount!: number;
 }
 
 class SubCategoryResponse extends CategoryResponse {

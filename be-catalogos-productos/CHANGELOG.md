@@ -30,13 +30,18 @@ Todos los cambios notables de la API se documentan aquí. El formato sigue
   auditoría fijada por el servidor (HU-02).
 - Consulta de categorías y subcategorías para los formularios del Front (HU-02).
 - Un manager consulta productos y catálogo pero no puede crearlos, editarlos ni eliminarlos (HU-04).
+- Los listados de productos y de usuarios se buscan, filtran, ordenan y paginan en la API, con el
+  total de resultados para numerar las páginas; la búsqueda de productos no distingue mayúsculas ni
+  tildes y encuentra también por parte del UPC (HU-02, HU-03).
+- Las categorías y subcategorías informan cuántos productos tienen (HU-02).
 
 ### Cambiado
 
 - El código UPC no se edita después del alta; para corregirlo se elimina el producto y se crea de
   nuevo (ADR-021, HU-02).
 - Los campos de auditoría guardan usuarios de hasta 150 caracteres, como las cuentas (HU-02).
-
+- El listado de productos y el de usuarios devuelven una página con el total en lugar de todas las
+  filas; los textos se ordenan en español (contrato 1.3).
 - La carga inicial da al rol admin los permisos nuevos sin revertir lo que se haya editado de los
   demás roles (HU-03).
 - Cada motivo del reporte de la carga trae un código estable además del texto, y el resumen agrupa

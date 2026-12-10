@@ -8,6 +8,7 @@ import {
   Patch,
   Post,
   Put,
+  Query,
 } from '@nestjs/common';
 import {
   ApiCookieAuth,
@@ -21,14 +22,21 @@ import type { Actor } from '../../../auth/domain/user';
 import { CurrentActor, RequirePermission } from '../../../auth/interfaces/http/auth.decorators';
 import { ApiSecurity } from '../../../common/constants';
 import { toIsoUtc } from '../../../common/domain/iso-date';
-import { Permission, Route, RouteParam } from '../../../common/enums';
+import { Permission, ProductSortField, Route, RouteParam } from '../../../common/enums';
+import { toPageRequest } from '../../../common/http/list-query.dto';
 import { CreateProduct } from '../../application/create-product.use-case';
 import { DeleteProduct } from '../../application/delete-product.use-case';
 import { GetProduct } from '../../application/get-product.use-case';
 import { ListProducts } from '../../application/list-products.use-case';
 import { UpdateProduct } from '../../application/update-product.use-case';
 import type { ProductRecord } from '../../domain/product';
-import { ProductBodyDto, ProductPatchDto, ProductResponse } from './dto/products.dto';
+import {
+  ProductBodyDto,
+  ProductListQueryDto,
+  ProductPageResponse,
+  ProductPatchDto,
+  ProductResponse,
+} from './dto/products.dto';
 import { ProductId } from './product-id.param';
 
 /** `@ProductId()` no es `@Param`: OpenAPI no ve `:id` por sí solo. */
@@ -60,9 +68,15 @@ export class ProductsController {
 
   @RequirePermission(Permission.ProductsRead)
   @Get(Route.Products)
-  @ApiOkResponse({ type: [ProductResponse] })
-  async list(): Promise<ProductResponse[]> {
-    return (await this.listProducts.execute()).map(toResponse);
+  @ApiOkResponse({ type: ProductPageResponse })
+  async list(@Query() query: ProductListQueryDto): Promise<ProductPageResponse> {
+    const page = await this.listProducts.execute({
+      q: query.q,
+      categoryCode: query.categoryCode || undefined,
+      subCategoryCode: query.subCategoryCode || undefined,
+      page: toPageRequest(query, ProductSortField.Id),
+    });
+    return { ...page, items: page.items.map(toResponse) };
   }
 
   @RequirePermission(Permission.ProductsRead)

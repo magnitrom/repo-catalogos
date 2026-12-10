@@ -92,9 +92,12 @@ UPC es texto de 12 dígitos con los ceros a la izquierda y no se edita después 
 con espacios o minúsculas.
 
 ```bash
-curl -b c.txt $API/categories
+curl -b c.txt $API/categories                                 # con productCount por categoría
 curl -b c.txt $API/categories/BEB/subcategories
-curl -b c.txt $API/products
+curl -b c.txt $API/products                                   # { items, total, page, pageSize }
+curl -b c.txt "$API/products?q=azucar&categoryCode=beb&sort=upcDescription&order=desc&page=2&pageSize=10"
+curl -b c.txt "$API/products?q=0104"                          # dígitos: busca en el UPC
+curl -b c.txt "$API/users?role=manager&active=true&sort=username"
 curl -b c.txt -X POST $API/products -H 'Content-Type: application/json' \
   -d '{"upcDescription":"Agua 600 ml","upcCode":"099999000001","categoryCode":"BEB","subCategoryCode":"BEB-AGU"}'
 curl -b c.txt -X PATCH $API/products/<id> -H 'Content-Type: application/json' \
@@ -106,6 +109,10 @@ curl -b c.txt -X DELETE $API/products/<id>                    # 204
 
 Ediciones concurrentes: no hay control de versiones; si dos personas editan el mismo producto, gana
 el último que guarda.
+
+Los listados de productos y usuarios se buscan, filtran, ordenan y paginan en la API (20 por página,
+hasta 100); la búsqueda no distingue mayúsculas ni tildes y los textos se ordenan en español. El
+detalle está en la sección 5.6 de [docs/CONTRACT.md](docs/CONTRACT.md).
 
 ## Carga inicial
 
