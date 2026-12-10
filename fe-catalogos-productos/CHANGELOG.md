@@ -25,6 +25,8 @@ Todos los cambios notables del Front se documentan aquí. El formato sigue
   una sola vez (HU-03, ADR-018).
 - Datos de maquetación en `lib/api` con la firma y los errores del contrato, hasta que la API
   exponga sus endpoints.
+- Ejemplos de formato en los campos de correo, contraseña, descripción y código UPC; la etiqueta
+  visible se mantiene (HU-02, HU-03).
 
 ### Cambiado
 

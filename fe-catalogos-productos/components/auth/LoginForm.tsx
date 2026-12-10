@@ -66,6 +66,7 @@ export function LoginForm() {
           id="username"
           type="email"
           autoComplete="username"
+          placeholder="nombre@prueba.local"
           aria-invalid={errors.username ? true : undefined}
           aria-describedby={describedBy('username', errors.username?.message)}
           {...register('username')}
@@ -77,6 +78,7 @@ export function LoginForm() {
             id="password"
             type={showPassword ? 'text' : 'password'}
             autoComplete="current-password"
+            placeholder="Tu contraseña"
             className="pr-24"
             aria-invalid={errors.password ? true : undefined}
             aria-describedby={describedBy('password', errors.password?.message)}

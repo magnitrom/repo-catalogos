@@ -106,6 +106,7 @@ export function ProductForm({ product, cancelHref, onSubmit }: Props) {
             <Input
               id="upcDescription"
               maxLength={DESCRIPTION_MAX}
+              placeholder="Ej.: Jugo de Naranja 1L"
               aria-invalid={errors.upcDescription ? true : undefined}
               aria-describedby={describedBy('upcDescription', errors.upcDescription?.message)}
               {...register('upcDescription')}
@@ -122,6 +123,7 @@ export function ProductForm({ product, cancelHref, onSubmit }: Props) {
               inputMode="numeric"
               autoComplete="off"
               maxLength={12}
+              placeholder="Ej.: 012345678905"
               className="upc tracking-[0.06em]"
               aria-invalid={errors.upcCode ? true : undefined}
               aria-describedby={describedBy('upcCode', errors.upcCode?.message, 'help')}
