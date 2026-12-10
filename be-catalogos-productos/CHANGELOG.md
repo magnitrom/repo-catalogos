@@ -10,7 +10,7 @@ Todos los cambios notables de la API se documentan aquí. El formato sigue
 
 - Gobernanza del proyecto: reglas de arquitectura, convenciones, calidad, seguridad y entrega
   (`docs/GOVERNANCE.md`, `AGENTS.md`).
-- Registro de decisiones de arquitectura con 16 ADR sobre las diferencias con el enunciado
+- Registro de decisiones de arquitectura con 20 ADR sobre las diferencias con el enunciado
   (`docs/adr/`).
 - Esquema de base de datos completo: catálogo, productos, usuarios, roles, permisos y sesiones, con
   el código UPC único y validado como 12 dígitos (HU-01).
@@ -19,9 +19,18 @@ Todos los cambios notables de la API se documentan aquí. El formato sigue
 - La carga crea los roles, los permisos y los dos usuarios de prueba, y puede repetirse sin duplicar
   ni modificar datos (HU-01).
 - `GET /health` informa si la API y la base de datos responden (HU-01).
+- Inicio y cierre de sesión, renovación de la sesión y consulta del usuario actual (HU-03).
+- Cambio de contraseña y restablecimiento por un admin o por comando de consola, con contraseña
+  temporal de cambio obligatorio (HU-03).
+- Administración de usuarios y roles: crear cuentas, cambiarles el rol, desactivarlas y crear roles
+  propios con un subconjunto de permisos (HU-03).
+- Formato único de error con identificador de petición, validación de los datos de entrada y
+  documentación OpenAPI en `/docs` (HU-03).
 
 ### Cambiado
 
+- La carga inicial da al rol admin los permisos nuevos sin revertir lo que se haya editado de los
+  demás roles (HU-03).
 - Cada motivo del reporte de la carga trae un código estable además del texto, y el resumen agrupa
   los rechazos por ese código (HU-01).
 
@@ -31,7 +40,11 @@ Todos los cambios notables de la API se documentan aquí. El formato sigue
 
 - El inicio de sesión se hace por POST con las credenciales en el cuerpo, no en la URL (HU-03).
 - El secreto que firma los tokens vive solo en el servidor; el Front no lo conoce (HU-03).
-- Los tokens expiran a las 8 horas; al vencer hay que iniciar sesión de nuevo (HU-03).
+- El token de acceso vence a los 15 minutos y se renueva solo; la sesión dura 7 días desde el
+  inicio y cerrar sesión, desactivar al usuario o restablecer su contraseña la cortan en la
+  petición siguiente (HU-03).
+- Los permisos se leen de la base en cada petición: un cambio de rol aplica de inmediato (HU-03).
+- Login y renovación de sesión admiten 5 intentos por minuto por dirección (HU-03).
 - El token viaja en una cookie que el navegador no deja leer a los scripts; hay cierre de sesión
   (HU-03).
 - El token nunca va dentro de los datos del producto; se acepta cookie o cabecera en todo método
