@@ -10,18 +10,23 @@ contrato de la API (`/docs` del backend). Fechas UTC ISO 8601 hacia la API; legi
 
 ## Estructura
 
-`app/` (rutas y layouts, sin `fetch`) → `components/products/` y `components/ui/` → `lib/api/`
-(único cliente HTTP, con `credentials: 'include'`), `lib/contracts/` (esquemas Zod del contrato),
-`lib/session/` (único acceso al almacenamiento: solo rol y nombre, nunca un token),
-`lib/validation/` (esquemas de formulario), `hooks/`. Capas simples, sin hexagonal. Toda librería
-externa (salvo React y Next) se usa a través de un módulo de `lib/`.
+Diseño atómico: `app/(auth)` y `app/(app)` (rutas y layouts, sin `fetch`) →
+`components/<dominio>/` (`auth`, `catalog`, `products`, `users`) → `components/ui/organisms` →
+`molecules` → `atoms`. Debajo, `lib/api/` (único cliente HTTP, con `credentials: 'include'`; hoy
+con datos de maquetación), `lib/contracts/` (tipos del contrato), `lib/session/` (sesión en
+memoria desde `/auth/me`, nunca un token ni almacenamiento), `lib/preferences/` (único acceso a
+`localStorage`: barra contraída), `lib/format/`, `lib/validation/` (esquemas de formulario),
+`hooks/`. Capas simples, sin hexagonal. Toda librería externa (salvo React, Next y Tailwind) se usa
+a través de un módulo propio. Pantallas aprobadas en `docs/design/mockups.html`.
 
 ## Convenciones
 
 - Componentes `PascalCase.tsx`, hooks `useCamelCase.ts`, módulos de `lib/` kebab-case.
 - Identificadores en inglés; textos de pantalla, documentación y commits en español.
-- CSS Modules con variables en `app/globals.css`. Formularios con `react-hook-form` + Zod.
-- `"use client"` solo en pantallas que lo necesitan (login y productos).
+- Tailwind CSS 4 con los tokens de `app/globals.css` (`@theme`); no hay colores fuera de ellos.
+  Formularios con `react-hook-form` + Zod.
+- Las páginas de `app/` son de servidor y envuelven en `<Suspense>` la pantalla de cliente; los
+  hooks de navegación (`usePathname`, `useSearchParams`) solo dentro de `<Suspense>`.
 - Cada pantalla maneja cargando, vacío, error y éxito. Usable en 375 px.
 - Conventional Commits con alcance y HU: `feat(front): … (HU-02)`. `feat`/`fix` actualizan
   `CHANGELOG.md` en el mismo commit.

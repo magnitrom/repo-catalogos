@@ -35,8 +35,11 @@ se documenta en un ADR y se lista en «Diferencias con el enunciado» del README
 | Dentro                                                       | Fuera                              |
 | ------------------------------------------------------------ | ---------------------------------- |
 | Login y logout (HU-03)                                       | La API y su contrato (backend)     |
+| Catálogo navegable por categoría y subcategoría (HU-01)      | Alta, baja o cambio de rol de      |
+|                                                              | usuarios                           |
+| Listado de usuarios y restablecer contraseña (ADR-018)       |                                    |
 | Listado de productos con las columnas del PDF (HU-02, HU-04) | CRUD de categorías y subcategorías |
-| Detalle de producto (HU-02, HU-04)                           | Administración de usuarios         |
+| Detalle de producto (HU-02, HU-04)                           |                                    |
 | Formulario de crear y editar con validación (HU-02)          |                                    |
 | Eliminación con confirmación (HU-02)                         |                                    |
 | Vista del manager sin opciones de escritura (HU-04)          |                                    |
@@ -69,20 +72,37 @@ Sin arquitectura hexagonal: capas simples (pantalla → componente → `lib/`). 
 
 ## 3. Estructura
 
-| Carpeta                | Responsabilidad                                           | No va aquí                   |
-| ---------------------- | --------------------------------------------------------- | ---------------------------- |
-| `app/`                 | Rutas: `login`, `products`, `products/new`,               | Llamadas directas a `fetch`; |
-|                        | `products/[id]`, `products/[id]/edit`; layouts.           | lógica de negocio.           |
-| `components/ui/`       | Genéricos: botón, campo, tabla, diálogo de confirmación,  | Conocimiento de la API o del |
-|                        | mensaje de estado.                                        | dominio.                     |
-| `components/products/` | Tabla, detalle y formulario de productos.                 | Acceso a storage o a fetch.  |
-| `lib/api/`             | Cliente HTTP único: URL base, `credentials: 'include'`,   | Componentes; estado de UI.   |
-|                        | traducción de errores a mensajes, salida al login en 401. |                              |
-| `lib/contracts/`       | Esquemas Zod y tipos del contrato de la API.              | Esquemas de formulario.      |
-| `lib/session/`         | Guardar, leer y borrar rol y nombre del usuario. Ningún   | Tokens; llamadas a la API.   |
-|                        | otro archivo toca el almacenamiento.                      |                              |
-| `lib/validation/`      | Esquemas Zod de los formularios y mensajes de campo.      | Tipos del contrato.          |
-| `hooks/`               | `useSession`, `useProducts`, `useCatalog`.                | JSX.                         |
+Diseño atómico (D-08): cada nivel solo usa los anteriores. Línea gráfica y pantallas aprobadas en
+[`docs/design/mockups.html`](design/mockups.html).
+
+| Carpeta                    | Responsabilidad                                               | No va aquí                  |
+| -------------------------- | ------------------------------------------------------------- | --------------------------- |
+| `app/(auth)/`              | Ruta `login` y su layout sin navegación.                      | `fetch`; lógica de negocio. |
+| `app/(app)/`               | Rutas con sesión: `catalog`, `products`, `products/new`,      | `fetch`; lógica de negocio. |
+|                            | `products/[id]`, `products/[id]/edit`, `users`. Layout con    |                             |
+|                            | barra lateral y encabezado que comprueba la sesión.           |                             |
+| `components/ui/atoms/`     | Piezas mínimas: botón, campo, selector, chip de pasillo, rol, | Composición; dominio; API.  |
+|                            | código UPC, icono.                                            |                             |
+| `components/ui/molecules/` | Átomos combinados: campo con etiqueta y error, aviso, código  | Dominio; API.               |
+|                            | de barras, estado vacío.                                      |                             |
+| `components/ui/organisms/` | Barra lateral, encabezado con buscador y menú de usuario,     | `fetch`; reglas de negocio. |
+|                            | diálogo de confirmación, marco de la aplicación.              |                             |
+| `components/<dominio>/`    | Organismos de `auth`, `catalog`, `products` y `users`:        | `fetch`; almacenamiento.    |
+|                            | formulario de ingreso, columnas del catálogo, tabla, detalle, |                             |
+|                            | formulario de producto, etiqueta, usuarios.                   |                             |
+| `lib/api/`                 | Cliente HTTP único: URL base, `credentials: 'include'`,       | Componentes; estado de UI.  |
+|                            | traducción de errores, refresh y salida al login en 401.      |                             |
+|                            | Mientras la API no exista, datos de maquetación (D-10).       |                             |
+| `lib/contracts/`           | Esquemas y tipos del contrato de la API.                      | Esquemas de formulario.     |
+| `lib/session/`             | Sesión en memoria a partir de `POST /auth/login` y            | Tokens; almacenamiento.     |
+|                            | `GET /auth/me` (D-09).                                        |                             |
+| `lib/preferences/`         | Preferencias de interfaz (barra contraída). Ningún otro       | Datos de sesión.            |
+|                            | archivo toca `localStorage` (D-11).                           |                             |
+| `lib/format/`              | Fechas UTC legibles, UPC agrupado 1-5-5-1, búsqueda sin       | JSX.                        |
+|                            | acentos y unión de clases.                                    |                             |
+| `lib/validation/`          | Esquemas de los formularios y mensajes de campo.              | Tipos del contrato.         |
+| `hooks/`                   | `useProducts`, `useCatalog`, `useUsers`, `useAsync`,          | JSX.                        |
+|                            | `useSidebarCollapsed`.                                        |                             |
 
 Receta para una pantalla o un campo nuevo: contrato → cliente de la API → esquema del formulario →
 componente → pantalla → prueba → README y CHANGELOG.
@@ -112,15 +132,19 @@ componente → pantalla → prueba → README y CHANGELOG.
 
 ### 4.3 Server y Client Components
 
-El rol y el nombre viven en el navegador y la autenticación va en una cookie httpOnly (ADR-004). Las
-pantallas autenticadas (`products/*`) y `login` son Client Components; `app/layout.tsx` y las
-páginas que solo componen son Server Components. `"use client"` solo donde hace falta: en la
-pantalla, no en cada componente hijo. Decisión D-03.
+La autenticación va en una cookie httpOnly (ADR-004) y la sesión se reconstruye con `GET /auth/me`
+al cargar; rol y permisos viven en memoria (D-09). El marco de `(app)`, las pantallas con datos y
+`login` son Client Components; `app/layout.tsx` y las páginas que solo componen son Server
+Components. `"use client"` solo donde hace falta: en la pantalla o el organismo interactivo, no en
+cada átomo.
 
 ### 4.4 Estilos, formularios, fechas y entorno
 
-- Estilos: CSS Modules, sin librería. Colores, espacios y tipografía en variables CSS de
-  `app/globals.css`; sin valores sueltos repetidos. Decisión D-04.
+- Estilos: Tailwind CSS 4 sobre los tokens de la línea gráfica, declarados en `@theme` de
+  `app/globals.css` (colores, radios, tipografía). Sin colores ni medidas sueltas fuera de los
+  tokens. Archivo se sirve con `next/font`, sin pedirla a terceros en cada visita. Decisión D-07.
+- Foco del teclado: anillo de un solo color separado del control (`focus-visible`); tinta sobre
+  fondos claros y amarillo sobre la barra lateral.
 - Formularios: `react-hook-form` con resolver Zod. Errores debajo de cada campo; botón deshabilitado
   mientras guarda. La auditoría se muestra de solo lectura y no se envía (ADR-014).
 - Fechas: se muestran en formato legible (`dd/mm/yyyy HH:mm UTC`) y se envían en UTC ISO 8601
@@ -154,17 +178,17 @@ pantalla, no en cada componente hijo. Decisión D-03.
 ### Checklist previa al commit
 
 - Funciona en 375 px y en escritorio.
-- Sin `fetch` fuera de `lib/api`. Sin acceso al almacenamiento fuera de `lib/session`.
+- Sin `fetch` fuera de `lib/api`. Sin acceso al almacenamiento fuera de `lib/preferences`.
 - Sin `console.log`. Lint y pruebas en verde.
 
 ### Pruebas (HU-E1)
 
-| Qué se prueba                                                                | Cómo                             |
-| ---------------------------------------------------------------------------- | -------------------------------- |
-| Cliente de la API: `credentials`, errores traducidos, salida al login en 401 | Jest con `fetch` simulado        |
-| Sesión: guardar, leer, borrar rol y nombre; nunca un token                   | Jest con almacenamiento simulado |
-| Formulario: obligatorios, 12 dígitos, 409 bajo `upcCode`                     | Testing Library                  |
-| Visibilidad por rol                                                          | Testing Library                  |
+| Qué se prueba                                                                | Cómo                      |
+| ---------------------------------------------------------------------------- | ------------------------- |
+| Cliente de la API: `credentials`, errores traducidos, salida al login en 401 | Jest con `fetch` simulado |
+| Sesión: se reconstruye con `/auth/me`; nunca se guarda un token              | Jest con `fetch` simulado |
+| Formulario: obligatorios, 12 dígitos, 409 bajo `upcCode`                     | Testing Library           |
+| Visibilidad por rol                                                          | Testing Library           |
 
 e2e con Playwright solo si alcanza el tiempo.
 
@@ -187,10 +211,10 @@ e2e con Playwright solo si alcanza el tiempo.
 ### Reglas por defecto
 
 - El Front nunca ve el token: viaja en una cookie httpOnly que envía el navegador. Nada de
-  autenticación en `localStorage`; solo rol y nombre para la interfaz.
+  autenticación en el navegador: rol y permisos se leen de `GET /auth/me` y viven en memoria.
 - Secretos nunca en `NEXT_PUBLIC_`. Sin credenciales en la URL. Sin `dangerouslySetInnerHTML`.
 - Escrituras nunca por enlace GET: toda acción de escritura pasa por confirmación y por `lib/api`.
-- Cerrar sesión llama a `POST /auth/logout` y borra todo lo guardado.
+- Cerrar sesión llama a `POST /auth/logout` y borra el estado en memoria.
 
 ### Áreas sensibles
 
@@ -210,7 +234,7 @@ Análisis previo en
 | 1   | Login por GET con credenciales en la URL  | `POST /auth/login` con body JSON desde `lib/api`        | 001 |
 | 2   | `NEXT_PUBLIC_JWT_SECRET` y `X-Jwt-Secret` | No existen; la API no los necesita                      | 002 |
 | 3   | Token sin expiración                      | Al 401 por vencimiento, vuelta al login con mensaje     | 003 |
-| 4   | Token en `localStorage`                   | Cookie httpOnly; `lib/session` guarda solo rol y nombre | 004 |
+| 4   | Token en `localStorage`                   | Cookie httpOnly; rol y permisos en memoria (`/auth/me`) | 004 |
 | 5   | Token en el body en escrituras            | Nunca; el navegador envía la cookie                     | 005 |
 | 10  | Eliminar con GET desde un enlace          | Botón → confirmación → `DELETE` por `lib/api`           | 010 |
 | 11  | `.env` commiteado                         | Solo `.env.example`; `cp .env.example .env`             | 011 |
@@ -224,14 +248,15 @@ Análisis previo en
   commiteado. `npm audit` antes de la entrega; cada override justificado. Sin saltos de versión
   mayor durante la prueba.
 - Toda librería entra por el patrón adaptador: un módulo propio en `lib/` que la envuelve.
+  Excepción: Tailwind no se importa desde el código; son clases sobre los tokens de `globals.css`.
 
-| Necesidad           | Librería                                      | Dónde se encapsula    |
-| ------------------- | --------------------------------------------- | --------------------- |
-| Estilos             | Ninguna (CSS Modules)                         | —                     |
-| Formularios         | `react-hook-form`, `@hookform/resolvers`      | `components/products` |
-| Validación          | `zod`                                         | `lib/validation`      |
-| Estado del servidor | Ninguna: `fetch` en `lib/api` y hooks propios | `hooks/`              |
-| Pruebas             | `jest`, `@testing-library/react`, `jest-dom`  | —                     |
+| Necesidad           | Librería                                      | Dónde se encapsula                       |
+| ------------------- | --------------------------------------------- | ---------------------------------------- |
+| Estilos             | `tailwindcss`, `@tailwindcss/turbopack`       | `app/globals.css`                        |
+| Formularios         | `react-hook-form`, `@hookform/resolvers`      | `components/products`, `components/auth` |
+| Validación          | `zod`                                         | `lib/validation`                         |
+| Estado del servidor | Ninguna: `fetch` en `lib/api` y hooks propios | `hooks/`                                 |
+| Pruebas             | `jest`, `@testing-library/react`, `jest-dom`  | —                                        |
 
 ## 10. Decisiones
 
@@ -244,11 +269,27 @@ Análisis previo en
 | ---- | ------------------------------------------------------------------------------------- |
 | D-01 | Sin hexagonal: cinco pantallas y un contrato. Capas simples con `lib/` como frontera. |
 | D-02 | Identificadores en inglés; textos, documentación y commits en español.                |
-| D-03 | Pantallas autenticadas y login como Client Components (rol y nombre en el navegador). |
-| D-04 | CSS Modules sin librería: cero dependencias y suficiente para cinco pantallas.        |
+| D-03 | Pantallas autenticadas y login como Client Components. Lo que guarda el navegador lo  |
+|      | reemplaza D-09.                                                                       |
+| D-04 | CSS Modules sin librería. Reemplazada por D-07.                                       |
 | D-05 | `react-hook-form` + Zod: validación por campo con poco código; descartados            |
 |      | formularios controlados a mano por el volumen de campos.                              |
 | D-06 | Sin librería de estado del servidor: hooks propios con caché en memoria bastan.       |
+| D-07 | Tailwind CSS 4 sobre los tokens de la línea gráfica en lugar de CSS Modules: no se    |
+|      | escribe CSS desde cero para siete pantallas con sus estados. Descartado shadcn/ui:    |
+|      | traería su propio estilo y dependencias que la línea gráfica no necesita.             |
+| D-08 | Diseño atómico en `components/ui/{atoms,molecules,organisms}` más organismos por      |
+|      | dominio; grupos de rutas `(auth)` y `(app)` para separar layouts sin cambiar URLs.    |
+| D-09 | Sesión en memoria desde `GET /auth/me`: el contrato la reconstruye al recargar, así   |
+|      | que el navegador no guarda rol ni nombre.                                             |
+| D-10 | Mientras la API no exponga sus endpoints, `lib/api` responde con datos de maquetación |
+|      | con la misma firma y los mismos errores del contrato; pasar a la API real solo toca   |
+|      | `lib/api`. La cookie se simula en `sessionStorage` dentro de `lib/api/fixtures.ts`,   |
+|      | que se borra junto con los datos de maquetación.                                      |
+| D-11 | Barra lateral contraíble; la preferencia se guarda en `localStorage` por              |
+|      | `lib/preferences`. Es interfaz, no sesión.                                            |
+| D-12 | El buscador del encabezado filtra en el navegador el listado ya cargado. Mejora no    |
+|      | pedida por el PDF; no llama a la API.                                                 |
 
 ## 11. Ramas, commits y entrega
 
