@@ -8,9 +8,9 @@ const DEFAULT_API_URL = 'http://localhost:3000';
  */
 export const Env = {
   apiUrl: process.env.NEXT_PUBLIC_API_URL || DEFAULT_API_URL,
-  /** Catálogo y productos: `api` cuando la API los publique; mientras tanto, maquetación (D-10). */
+  /** Catálogo y productos: la API por defecto; `mock` usa la maquetación (D-10). */
   catalogSource:
-    process.env.NEXT_PUBLIC_CATALOG_SOURCE === DataSource.Api ? DataSource.Api : DataSource.Mock,
+    process.env.NEXT_PUBLIC_CATALOG_SOURCE === DataSource.Mock ? DataSource.Mock : DataSource.Api,
 } as const;
 
 /** Idioma de la interfaz y zona horaria en que se muestran las fechas (gobernanza 4.4). */

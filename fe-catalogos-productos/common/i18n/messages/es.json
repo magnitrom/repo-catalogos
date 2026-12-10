@@ -235,6 +235,7 @@
     "counter": "{count} / {max}",
     "upcCode": "Código UPC",
     "upcHelp": "12 dígitos, con los ceros iniciales.",
+    "upcLocked": "El UPC se fija al crear el producto y no se puede cambiar.",
     "upcPlaceholder": "Ej.: 012345678905",
     "category": "Categoría",
     "categoryPlaceholder": "Elige una categoría",

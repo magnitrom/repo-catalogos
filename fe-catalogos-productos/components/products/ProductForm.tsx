@@ -116,11 +116,13 @@ export function ProductForm({ product, cancelHref, onSubmit }: Props) {
           <Field
             id="upcCode"
             label={t('productForm.upcCode')}
-            help={t('productForm.upcHelp')}
+            help={editing ? t('productForm.upcLocked') : t('productForm.upcHelp')}
             error={errors.upcCode?.message}
           >
             <Input
               id="upcCode"
+              // El UPC identifica el producto: se fija en el alta y la API rechaza cambiarlo (ADR-021).
+              readOnly={editing}
               inputMode="numeric"
               autoComplete="off"
               maxLength={Limits.UpcLength}

@@ -5,7 +5,7 @@ import { Icon } from './Icon';
 const CONTROL = cx(
   'h-11 w-full rounded-control border border-line-strong bg-surface px-3 text-base text-ink',
   'transition-[border-color] duration-150 placeholder:text-muted focus-ring focus-visible:border-ink',
-  'disabled:bg-surface-2 disabled:text-muted',
+  'disabled:bg-surface-2 disabled:text-muted read-only:border-line read-only:bg-surface-2',
   'aria-invalid:border-2 aria-invalid:border-danger aria-invalid:px-[11px]',
 );
 

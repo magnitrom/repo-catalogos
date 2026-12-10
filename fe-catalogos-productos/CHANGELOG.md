@@ -70,6 +70,9 @@ Todos los cambios notables del Front se documentan aquí. El formato sigue
   `/categories` y los productos de una categoría o subcategoría se piden con los filtros de
   `GET /products`, que ahora responde por páginas. Tras crear, editar o borrar un producto se
   descarta la caché de categorías para que los conteos no queden viejos.
+- Catálogo y productos van contra la API por defecto; `NEXT_PUBLIC_CATALOG_SOURCE=mock` vuelve a la
+  maquetación.
+- Al editar un producto, el UPC es de solo lectura: la API rechaza cambiarlo (ADR-021).
 - Barra lateral: el enlace bajo el cursor se aclara y adelanta su icono; el activo lleva marca e
   icono amarillos. Al contraerse anima el ancho y desvanece los textos; contraída, cada enlace
   muestra su nombre en un tooltip. El botón para contraer pasa al pie de la barra.

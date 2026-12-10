@@ -215,7 +215,7 @@ Los valores de ejemplo son los correctos para local:
 
 ```dotenv
 NEXT_PUBLIC_API_URL=http://localhost:3000
-NEXT_PUBLIC_CATALOG_SOURCE=mock
+NEXT_PUBLIC_CATALOG_SOURCE=api
 PORT=3001
 ```
 
