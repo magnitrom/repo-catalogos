@@ -42,6 +42,7 @@ ia/
 | 2026-12-09 | Decisión de la persona sobre los 16 conflictos (práctica segura en todos); 25 ADR, sección 8 de las gobernanzas, tablas «Diferencias con el enunciado», CHANGELOG                         | `prompts/004-decisiones-conflictos.md`                                                                            |
 | 2026-12-09 | Commits de la documentación, raíz del repositorio (README, compose, CSV, env) y estructura inicial de la API y del Front                                                                  | `prompts/005-commits-raiz-y-estructura.md`                                                                        |
 | 2026-12-09 | Brainstorming del backend: política de importación, reglas de productos, RBAC en base, refresh con rotación, orden de construcción; contrato de la API para el Front y diseño del backend | `prompts/006-brainstorming-backend.md`, `planes/004-diseno-backend.md`, `be-catalogos-productos/docs/CONTRACT.md` |
+| 2026-12-09 | HU-01 implementada: esquema y migraciones, política de importación, lectura del CSV, caso de uso de carga, `npm run db:load`, `/health`, ADR-017                                          | `planes/005-plan-hu-01.md`                                                                                        |
 
 El repositorio contiene la API (`be-catalogos-productos/`, NestJS) y el Front
 (`fe-catalogos-productos/`, Next.js). Esta carpeta `ia/` es única y vive en la raíz; cada entrada
