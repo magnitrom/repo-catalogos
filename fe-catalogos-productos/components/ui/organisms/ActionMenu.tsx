@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { cx } from '@/common/utils';
 import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
+import { Tooltip } from '../atoms/Tooltip';
 import type { IconName } from '../atoms/Icon';
 
 export interface ActionItem {
@@ -61,25 +62,26 @@ export function ActionMenu({ name, items }: { name: string; items: ActionItem[] 
 
   return (
     <div ref={rootRef} className="relative inline-block text-left" onKeyDown={onKeyDown}>
-      <Button
-        ref={buttonRef}
-        variant="ghost"
-        iconOnly
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={open ? menuId : undefined}
-        aria-label={t('moreActions', { name })}
-        title={t('actions')}
-        onClick={() => setOpen((v) => !v)}
-      >
-        <Icon name="more" />
-      </Button>
+      <Tooltip label={t('actions')} align="end">
+        <Button
+          ref={buttonRef}
+          variant="row"
+          iconOnly
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-controls={open ? menuId : undefined}
+          aria-label={t('moreActions', { name })}
+          onClick={() => setOpen((v) => !v)}
+        >
+          <Icon name="more" />
+        </Button>
+      </Tooltip>
       {open && (
         <div
           id={menuId}
           role="menu"
           aria-label={t('moreActions', { name })}
-          className="absolute top-[calc(100%+4px)] right-0 z-40 w-60 rounded-panel border border-line bg-surface p-1.5 shadow-float"
+          className="absolute top-[calc(100%+4px)] right-0 z-40 w-60 origin-top-right animate-pop rounded-panel border border-line bg-surface p-1.5 shadow-float"
         >
           {items.map((item, i) => (
             <button

@@ -31,7 +31,7 @@ export function Field({ id, label, optional, aside, help, error, children }: Fie
       {error ? (
         <p
           id={`${id}-error`}
-          className="flex items-start gap-1.5 text-[13.5px] leading-[19px] font-[550] text-danger"
+          className="flex animate-reveal items-start gap-1.5 text-[13.5px] leading-[19px] font-[550] text-danger"
         >
           <Icon name="alert" className="mt-0.5 size-4" />
           {error}

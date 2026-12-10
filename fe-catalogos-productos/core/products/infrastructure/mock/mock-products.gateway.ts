@@ -1,11 +1,22 @@
 import { UiTiming } from '@/common/constants';
-import { HttpStatus } from '@/common/enums';
+import { HttpStatus, SortDirection } from '@/common/enums';
 import { translate } from '@/common/i18n/translator';
 import { delay, nowIsoUtc } from '@/common/utils';
+import { queryTable } from '@/core/shared/domain/table-query';
+import type { Page } from '@/core/shared/domain/table-query';
 import { mockApiError } from '@/core/shared/infrastructure/mock-error';
 import type { ProductsGateway } from '../../application/products.gateway';
-import type { Product, ProductInput } from '../../domain/product';
+import { PRODUCT_TABLE_RULES, inScope } from '../../domain/product';
+import type { Product, ProductInput, ProductQuery, ProductScope } from '../../domain/product';
 import { PRODUCTS_SEED } from './products.seed';
+
+/** Todo el alcance en una página, por descripción, como lo pide el adaptador HTTP. */
+const BY_DESCRIPTION: ProductQuery = {
+  search: '',
+  sort: { key: 'description', direction: SortDirection.Asc },
+  page: 1,
+  pageSize: Number.MAX_SAFE_INTEGER,
+};
 
 /**
  * Productos de maquetación (D-10) mientras la API no publique `/products`. Guarda los cambios en
@@ -15,9 +26,21 @@ import { PRODUCTS_SEED } from './products.seed';
 export class MockProductsGateway implements ProductsGateway {
   private products: Product[] = PRODUCTS_SEED.map((p) => ({ ...p }));
 
-  async list(): Promise<Product[]> {
+  async listIn(scope: ProductScope): Promise<Product[]> {
     await delay(UiTiming.MockLatencyMs);
-    return this.products.map((p) => ({ ...p }));
+    const { items } = queryTable(
+      this.products.filter((p) => inScope(p, scope)),
+      BY_DESCRIPTION,
+      PRODUCT_TABLE_RULES,
+    );
+    return items.map((p) => ({ ...p }));
+  }
+
+  /** Responde como la API paginada: `{ items, total, page, pageSize }`. */
+  async search(query: ProductQuery): Promise<Page<Product>> {
+    await delay(UiTiming.MockLatencyMs);
+    const page = queryTable(this.products, query, PRODUCT_TABLE_RULES);
+    return { ...page, items: page.items.map((p) => ({ ...p })) };
   }
 
   async get(id: number): Promise<Product> {

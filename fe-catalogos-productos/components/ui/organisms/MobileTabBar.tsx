@@ -35,7 +35,7 @@ export function MobileTabBar() {
                 )}
               >
                 <Icon name={item.icon} />
-                {t(item.labelKey)}
+                {t(item.shortLabelKey ?? item.labelKey)}
               </Link>
             </li>
           );

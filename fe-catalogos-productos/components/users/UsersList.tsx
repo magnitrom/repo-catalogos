@@ -1,13 +1,23 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import type { ReactNode } from 'react';
 import { formatUtc } from '@/common/utils';
 import { Skeleton } from '@/components/ui/atoms/Brand';
 import { RoleBadge } from '@/components/ui/atoms/Chips';
+import { SortableTh, Th } from '@/components/ui/molecules/DataTable';
 import { ActionMenu } from '@/components/ui/organisms/ActionMenu';
 import type { ActionItem } from '@/components/ui/organisms/ActionMenu';
-import type { ManagedUser } from '@/core/users/domain/managed-user';
+import type { SortState } from '@/core/shared/domain/table-query';
+import { USER_SORT_KEYS } from '@/core/users/domain/managed-user';
+import type { ManagedUser, UserSortKey } from '@/core/users/domain/managed-user';
+
+/** Texto de cada columna ordenable en `users.columns`. */
+export const USER_COLUMN_LABEL = {
+  username: 'user',
+  role: 'role',
+  status: 'status',
+  added: 'added',
+} as const satisfies Record<UserSortKey, string>;
 
 interface UsersListProps {
   /** `null` mientras carga. */
@@ -17,10 +27,12 @@ interface UsersListProps {
   /** Acciones de cada fila; vacío para la cuenta de la sesión. */
   actionsFor: (user: ManagedUser) => ActionItem[];
   isSelf: (user: ManagedUser) => boolean;
+  sort: SortState<UserSortKey> | null;
+  onSort: (key: UserSortKey) => void;
 }
 
 /** Tabla desde `md`; debajo, una tarjeta por persona para que las acciones no queden fuera. */
-export function UsersList({ users, roleName, actionsFor, isSelf }: UsersListProps) {
+export function UsersList({ users, roleName, actionsFor, isSelf, sort, onSort }: UsersListProps) {
   const t = useTranslations();
 
   const actions = (u: ManagedUser) =>
@@ -37,10 +49,16 @@ export function UsersList({ users, roleName, actionsFor, isSelf }: UsersListProp
       <table className="hidden w-full border-collapse text-sm md:table">
         <thead>
           <tr className="bg-surface-2 text-left text-[13px] text-muted">
-            <Th className="rounded-tl-panel">{t('users.columns.user')}</Th>
-            <Th>{t('users.columns.role')}</Th>
-            <Th>{t('users.columns.status')}</Th>
-            <Th>{t('users.columns.added')}</Th>
+            {USER_SORT_KEYS.map((key, i) => (
+              <SortableTh
+                key={key}
+                label={t(`users.columns.${USER_COLUMN_LABEL[key]}`)}
+                sortKey={key}
+                sort={sort}
+                onSort={onSort}
+                className={i === 0 ? 'rounded-tl-panel' : undefined}
+              />
+            ))}
             <Th className="rounded-tr-panel text-right">
               <span className="sr-only">{t('common.actions')}</span>
             </Th>
@@ -56,7 +74,10 @@ export function UsersList({ users, roleName, actionsFor, isSelf }: UsersListProp
                 </tr>
               ))
             : users.map((u) => (
-                <tr key={u.id} className="border-t border-line align-middle">
+                <tr
+                  key={u.id}
+                  className="animate-reveal border-t border-line align-middle transition-colors duration-150 hover:bg-surface-2"
+                >
                   <td className="px-3.5 py-2.5 font-semibold break-all">{u.username}</td>
                   <td className="px-3.5 py-2.5">
                     <RoleBadge role={u.role} name={roleName(u.role)} />
@@ -82,7 +103,7 @@ export function UsersList({ users, roleName, actionsFor, isSelf }: UsersListProp
               </li>
             ))
           : users.map((u) => (
-              <li key={u.id} className="grid gap-2.5 p-4">
+              <li key={u.id} className="grid animate-reveal gap-2.5 p-4">
                 <div className="flex items-start justify-between gap-2">
                   <span className="pt-2 font-semibold break-all">{u.username}</span>
                   {actions(u)}
@@ -123,13 +144,5 @@ function UserStatus({ user }: { user: ManagedUser }) {
         </span>
       )}
     </span>
-  );
-}
-
-function Th({ children, className }: { children: ReactNode; className?: string }) {
-  return (
-    <th scope="col" className={`px-3.5 py-2.5 font-[650] whitespace-nowrap ${className ?? ''}`}>
-      {children}
-    </th>
   );
 }

@@ -128,15 +128,17 @@ export function EditProduct() {
   return (
     <>
       {header}
-      <ProductForm
-        product={product.data}
-        cancelHref={appPath.product(productId)}
-        onSubmit={async (input) => {
-          await products.updateProduct(productId, input);
-          notify(t('productForm.saved'));
-          router.push(appPath.product(productId));
-        }}
-      />
+      <div className="animate-reveal">
+        <ProductForm
+          product={product.data}
+          cancelHref={appPath.product(productId)}
+          onSubmit={async (input) => {
+            await products.updateProduct(productId, input);
+            notify(t('productForm.saved'));
+            router.push(appPath.product(productId));
+          }}
+        />
+      </div>
     </>
   );
 }

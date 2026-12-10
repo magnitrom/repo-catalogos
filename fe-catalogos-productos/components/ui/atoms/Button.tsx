@@ -2,7 +2,12 @@ import Link from 'next/link';
 import type { ComponentProps } from 'react';
 import { cx } from '@/common/utils';
 
-type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
+/**
+ * `row` y `rowDanger`: acciones de solo icono dentro de una fila. La fila ya se aclara al pasar el
+ * cursor, así que el botón no puede usar ese mismo fondo: toma borde y fondo blanco, y `rowDanger`
+ * se pone rojo para avisar antes del clic.
+ */
+type Variant = 'primary' | 'secondary' | 'danger' | 'ghost' | 'row' | 'rowDanger';
 type Size = 'md' | 'sm';
 
 interface Look {
@@ -22,18 +27,25 @@ const SURFACE: Record<Variant, string> = {
   secondary: 'border-line-strong bg-surface',
   danger: 'border-transparent bg-danger',
   ghost: 'border-transparent bg-transparent',
+  row: 'border-transparent bg-transparent',
+  rowDanger: 'border-transparent bg-transparent',
 };
 const TEXT: Record<Variant, string> = {
   primary: 'text-white',
   secondary: 'text-ink',
   danger: 'text-white',
   ghost: 'text-ink',
+  row: 'text-ink-2',
+  rowDanger: 'text-ink-2',
 };
 const HOVER: Record<Variant, string> = {
   primary: 'hover:bg-ink-2',
   secondary: 'hover:border-ink',
   danger: 'hover:bg-danger-ink',
   ghost: 'hover:bg-surface-2',
+  // `aria-expanded`: el botón que abrió un menú se queda marcado mientras el menú está abierto.
+  row: 'hover:border-line-strong hover:bg-surface hover:text-ink aria-expanded:border-line-strong aria-expanded:bg-surface aria-expanded:text-ink',
+  rowDanger: 'hover:border-danger-line hover:bg-danger-soft hover:text-danger',
 };
 
 /** Clases del botón, compartidas por `<Button>` y `<ButtonLink>`. */

@@ -90,7 +90,7 @@ export function UserMenu() {
           id={menuId}
           role="menu"
           aria-label={t('account')}
-          className="absolute top-[calc(100%+8px)] right-0 z-40 w-60 rounded-panel border border-line bg-surface p-1.5 shadow-float"
+          className="absolute top-[calc(100%+8px)] right-0 z-40 w-60 origin-top-right animate-pop rounded-panel border border-line bg-surface p-1.5 shadow-float"
         >
           <p className="truncate px-2.5 pt-2 text-sm font-[650] sm:hidden">{user.username}</p>
           <div className="flex items-center justify-between gap-2.5 border-b border-line px-2.5 pt-2.5 pb-3 text-sm text-muted">

@@ -51,7 +51,7 @@ export function Dialog({
         onClose();
       }}
       className={cx(
-        'm-auto max-h-[calc(100dvh-32px)] overflow-y-auto rounded-dialog bg-surface p-6 text-ink shadow-float backdrop:bg-ink/50',
+        'dialog-motion m-auto max-h-[calc(100dvh-32px)] overflow-y-auto rounded-dialog bg-surface p-6 text-ink shadow-float',
         size === 'lg' ? 'w-[min(680px,calc(100vw-32px))]' : 'w-[min(440px,calc(100vw-32px))]',
       )}
     >

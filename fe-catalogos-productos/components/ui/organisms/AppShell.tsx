@@ -5,24 +5,17 @@ import { useTranslations } from 'next-intl';
 import { Suspense, useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { AppRoute, appPath } from '@/common/constants';
+import { useHoldActivity } from '@/hooks/useActivity';
 import { useSession } from '@/lib/session/SessionProvider';
-import { BrandMark } from '../atoms/Brand';
 import { AppHeader } from './AppHeader';
 import { MobileTabBar } from './MobileTabBar';
 import { Sidebar } from './Sidebar';
 
-/** Pantalla mínima mientras se sabe si hay sesión: solo la marca, sin datos. */
+/** Pantalla mínima mientras se sabe si hay sesión: sin datos, con el spinner central. */
 export function ShellLoading() {
   const t = useTranslations('app');
-  return (
-    <div
-      className="grid min-h-dvh place-items-center"
-      role="status"
-      aria-label={t('checkingSession')}
-    >
-      <BrandMark size={40} />
-    </div>
-  );
+  useHoldActivity();
+  return <div className="min-h-dvh" role="status" aria-label={t('checkingSession')} />;
 }
 
 /**

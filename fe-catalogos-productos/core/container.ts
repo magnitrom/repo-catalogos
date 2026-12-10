@@ -1,6 +1,9 @@
 import { ApiRoute, Env } from '@/common/constants';
 import { DataSource } from '@/common/enums';
 import { createSignal } from '@/common/utils';
+import { createImportsUseCases } from './imports/application/imports.use-cases';
+import { IMPORTS_BACKGROUND_METHODS } from './imports/application/imports.gateway';
+import { MockImportsGateway } from './imports/infrastructure/mock/mock-imports.gateway';
 import { createAuthUseCases } from './auth/application/auth.use-cases';
 import { HttpAuthGateway } from './auth/infrastructure/http-auth.gateway';
 import { createCatalogUseCases } from './catalog/application/catalog.use-cases';
@@ -11,6 +14,7 @@ import { HttpProductsGateway } from './products/infrastructure/http-products.gat
 import { MockProductsGateway } from './products/infrastructure/mock/mock-products.gateway';
 import { createRolesUseCases } from './roles/application/roles.use-cases';
 import { HttpRolesGateway } from './roles/infrastructure/http-roles.gateway';
+import { createActivityTracker, trackActivity } from './shared/application/activity';
 import { HttpClient } from './shared/infrastructure/http-client';
 import { createUsersUseCases } from './users/application/users.use-cases';
 import { HttpUsersGateway } from './users/infrastructure/http-users.gateway';
@@ -33,19 +37,29 @@ export function createServices(config: ServicesConfig = Env) {
     onSessionExpired: sessionExpired.emit,
   });
   const useApi = config.catalogSource === DataSource.Api;
+  const activity = createActivityTracker();
+  const tracked = <G extends object>(gateway: G, background: readonly PropertyKey[] = []) =>
+    trackActivity(gateway, activity, background);
+
+  const catalog = createCatalogUseCases(
+    tracked(useApi ? new HttpCatalogGateway(http) : new MockCatalogGateway()),
+  );
 
   return {
     /** Un 401 que el refresh no resolvió: la sesión terminó en la API. */
     sessionExpired,
-    auth: createAuthUseCases(new HttpAuthGateway(http)),
-    users: createUsersUseCases(new HttpUsersGateway(http)),
-    roles: createRolesUseCases(new HttpRolesGateway(http)),
-    catalog: createCatalogUseCases(
-      useApi ? new HttpCatalogGateway(http) : new MockCatalogGateway(),
-    ),
+    /** Trabajo en curso que muestra el spinner central. */
+    activity,
+    auth: createAuthUseCases(tracked(new HttpAuthGateway(http))),
+    users: createUsersUseCases(tracked(new HttpUsersGateway(http))),
+    roles: createRolesUseCases(tracked(new HttpRolesGateway(http))),
+    catalog,
     products: createProductsUseCases(
-      useApi ? new HttpProductsGateway(http) : new MockProductsGateway(),
+      tracked(useApi ? new HttpProductsGateway(http) : new MockProductsGateway()),
+      { onWrite: catalog.clearCache },
     ),
+    /** Siempre maquetación: la API todavía no publica la carga masiva (SOL-002). */
+    imports: createImportsUseCases(tracked(new MockImportsGateway(), IMPORTS_BACKGROUND_METHODS)),
   };
 }
 

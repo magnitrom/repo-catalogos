@@ -12,6 +12,25 @@ export const ApiRoute = {
   Products: '/products',
 } as const;
 
+/**
+ * Parámetros de los listados paginados (`GET /products`, `GET /users`). Propuestos a la API en
+ * `docs/solicitudes/SOL-001-paginado-busqueda-orden.md`; la respuesta es `{ items, total, page,
+ * pageSize }`.
+ */
+export const ApiListParam = {
+  Search: 'q',
+  Page: 'page',
+  PageSize: 'pageSize',
+  Sort: 'sort',
+  Order: 'order',
+  /** Filtros de `GET /products` (contrato 5.3). */
+  CategoryCode: 'categoryCode',
+  SubCategoryCode: 'subCategoryCode',
+} as const;
+
+/** Mayor `pageSize` que acepta un listado de la API (contrato 5.6). */
+export const API_MAX_PAGE_SIZE = 100;
+
 export const HttpHeader = { ContentType: 'Content-Type' } as const;
 export const MediaType = { Json: 'application/json' } as const;
 

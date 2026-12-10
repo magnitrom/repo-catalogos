@@ -20,7 +20,7 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="grid min-h-56 place-items-center rounded-panel border border-line bg-surface p-6 text-center">
+    <div className="grid min-h-56 animate-reveal place-items-center rounded-panel border border-line bg-surface p-6 text-center">
       <div>
         <Icon name="box" className="mx-auto size-9 text-muted" />
         <p className="mt-2.5 text-[17px] font-bold">{title}</p>
@@ -55,7 +55,7 @@ export function ErrorState({
   }
   const { message, requestId } = describeError(error);
   return (
-    <div className="grid gap-3.5 rounded-panel border border-line bg-surface p-5">
+    <div className="grid animate-reveal gap-3.5 rounded-panel border border-line bg-surface p-5">
       <Alert tone="danger" title={title} requestId={requestId}>
         {message}
       </Alert>

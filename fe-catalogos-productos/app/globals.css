@@ -45,6 +45,42 @@
   --font-sans: var(--font-archivo), system-ui, sans-serif;
 
   --shadow-float: 0 12px 32px rgb(26 33 56 / 0.18), 0 2px 6px rgb(26 33 56 / 0.08);
+
+  /*
+   * Movimiento: lo que llega entra con calma y lo que se va sale rápido. Solo se anima lo que
+   * responde a una acción (abrir, cargar, confirmar), nunca como adorno.
+   * `backwards` y no `both`: al terminar no queda nada aplicado. Una opacidad retenida dejaría a
+   * cada fila como contexto de apilamiento y la fila siguiente taparía su menú de acciones.
+   */
+  --ease-arrive: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --animate-reveal: reveal 260ms var(--ease-arrive) backwards;
+  --animate-pop: pop 160ms var(--ease-arrive) backwards;
+  --animate-toast: toast-in 280ms var(--ease-arrive) backwards;
+  --animate-spin: spin 0.8s linear infinite;
+
+  @keyframes reveal {
+    from {
+      opacity: 0;
+      translate: 0 6px;
+    }
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      scale: 0.96;
+    }
+  }
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      translate: 0 12px;
+    }
+  }
+  @keyframes spin {
+    to {
+      rotate: 360deg;
+    }
+  }
 }
 
 /* Escala tipográfica: el eje de ancho de Archivo es parte de la identidad. */
@@ -96,6 +132,11 @@
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    /*
+     * Reserva el canal de la barra de desplazamiento: al cargar, el skeleton (corto) da paso al
+     * contenido (largo) y la barra aparecería a mitad del spinner, angostando la página 15 px.
+     */
+    scrollbar-gutter: stable;
   }
   body {
     background: var(--color-paper);
@@ -108,11 +149,134 @@
   }
 }
 
+@layer components {
+  /* Aro del spinner: gira siempre, porque es lo que dice que la aplicación sigue trabajando. */
+  .spinner {
+    animation: var(--animate-spin);
+  }
+
+  /*
+   * Capa del spinner central (popover manual): velo papel que bloquea los clics. Sin
+   * `backdrop-filter`: la captura de una view transition no lo aplica, así que el desenfoque
+   * aparecía de golpe al terminar la transición de pantalla, y repintarlo cuesta en cada cuadro.
+   */
+  .loading-overlay {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    place-items: center;
+    background: color-mix(in srgb, var(--color-paper) 55%, transparent);
+    opacity: 0;
+    transition:
+      opacity 220ms ease-out,
+      display 220ms allow-discrete,
+      overlay 220ms allow-discrete;
+  }
+  .loading-overlay:popover-open {
+    display: grid;
+    opacity: 1;
+    transition-duration: 180ms;
+    transition-timing-function: var(--ease-arrive);
+  }
+  @starting-style {
+    .loading-overlay:popover-open {
+      opacity: 0;
+    }
+  }
+
+  /* Diálogo: sube y aparece al abrir; al cerrar se desvanece más rápido, igual que su fondo. */
+  .dialog-motion {
+    opacity: 0;
+    translate: 0 8px;
+    scale: 0.98;
+    transition:
+      opacity 140ms ease-in,
+      translate 140ms ease-in,
+      scale 140ms ease-in,
+      display 140ms allow-discrete,
+      overlay 140ms allow-discrete;
+  }
+  .dialog-motion[open] {
+    opacity: 1;
+    translate: 0;
+    scale: 1;
+    transition-duration: 220ms;
+    transition-timing-function: var(--ease-arrive);
+  }
+  @starting-style {
+    .dialog-motion[open] {
+      opacity: 0;
+      translate: 0 8px;
+      scale: 0.98;
+    }
+  }
+  .dialog-motion::backdrop {
+    background: rgb(26 33 56 / 0);
+    transition:
+      background-color 140ms ease-in,
+      display 140ms allow-discrete,
+      overlay 140ms allow-discrete;
+  }
+  .dialog-motion[open]::backdrop {
+    background: rgb(26 33 56 / 0.5);
+    transition-duration: 220ms;
+  }
+  @starting-style {
+    .dialog-motion[open]::backdrop {
+      background: rgb(26 33 56 / 0);
+    }
+  }
+}
+
+/*
+ * Transición entre pantallas (`PageTransition`). La que sale se desvanece rápido; la que entra
+ * espera a que salga y sube unos pocos píxeles: cambia el contenido, no el lugar, así que no hay
+ * desplazamiento lateral. El marco (barra lateral y encabezado) queda quieto.
+ */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(.page-exit) {
+  animation: 120ms ease-in both page-fade reverse;
+}
+::view-transition-new(.page-enter) {
+  animation:
+    220ms var(--ease-arrive) 90ms both page-fade,
+    320ms var(--ease-arrive) both page-rise;
+}
+@keyframes page-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes page-rise {
+  from {
+    translate: 0 10px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
-  *::after {
+  *::after,
+  ::backdrop {
     transition-duration: 0ms !important;
     animation-duration: 0ms !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0ms !important;
+    animation-delay: 0ms !important;
+  }
+  /* El spinner sigue girando, más lento: es la única señal de que hay trabajo en curso. */
+  .spinner {
+    animation-duration: 1.6s !important;
   }
 }

@@ -320,8 +320,8 @@ Análisis previo en
 |      | `NEXT_PUBLIC_CATALOG_SOURCE=api`, sin tocar la interfaz.                               |
 | D-11 | Barra lateral contraíble; la preferencia se guarda en `localStorage` por               |
 |      | `lib/preferences`. Es interfaz, no sesión.                                             |
-| D-12 | El buscador del encabezado filtra en el navegador el listado ya cargado. Mejora no     |
-|      | pedida por el PDF; no llama a la API.                                                  |
+| D-12 | El buscador del encabezado filtra en el navegador el listado ya cargado. Reemplazada   |
+|      | por D-16.                                                                              |
 | D-13 | Consumo de servicios con arquitectura hexagonal por módulo (`core/<módulo>`: domain,   |
 |      | application, infrastructure). Con usuarios, roles y la mezcla de API real y            |
 |      | maquetación, cambiar de adaptador no debe tocar pantallas. Reemplaza a D-01.           |
@@ -330,6 +330,11 @@ Análisis previo en
 |      | no da plurales ni comprobación de claves en `tsc`.                                     |
 | D-15 | Carpeta `common/` para enums, constantes y utilidades compartidas: ninguna ruta,       |
 |      | permiso, límite o patrón se escribe dos veces.                                         |
+| D-16 | Las tablas buscan, ordenan y paginan por el puerto: `TableQuery` hacia el adaptador y  |
+|      | `Page` (`{ items, total, page, pageSize }`, la respuesta acordada con la API) de       |
+|      | vuelta. El estado vive en la URL (`?q&sort&order&page&size`). El adaptador HTTP acepta |
+|      | también la lista entera y pagina en memoria hasta que la API publique SOL-001          |
+|      | (`docs/solicitudes/`). Reemplaza a D-12.                                               |
 
 ## 11. Ramas, commits y entrega
 

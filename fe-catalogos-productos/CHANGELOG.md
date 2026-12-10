@@ -17,7 +17,11 @@ Todos los cambios notables del Front se documentan aquí. El formato sigue
   sesión vencida (HU-03).
 - Marco de la aplicación: barra lateral contraíble, encabezado con buscador y menú de usuario con
   rol y cierre de sesión, barra inferior en móvil (HU-03).
-- Catálogo en columnas: categoría, subcategoría y productos, con la selección en la URL (HU-02).
+- Catálogo: categorías con su parte del catálogo, la categoría elegida con sus subcategorías como
+  pestañas y sus productos con filtro por descripción o UPC; la selección vive en la URL y sin ella
+  se abre la primera categoría (HU-01, HU-02).
+- Origen de los datos en el catálogo: si vienen de la base o de la maquetación, la última carga
+  masiva con su resultado y acceso al historial y a una carga nueva.
 - Listado de productos con búsqueda por descripción o UPC, detalle con etiqueta de código de
   barras, alta y edición con vista previa, y eliminación con confirmación (HU-02).
 - Conexión con la API real para iniciar y cerrar sesión, renovar la sesión ante un 401 y
@@ -34,8 +38,41 @@ Todos los cambios notables del Front se documentan aquí. El formato sigue
   visible se mantiene (HU-02, HU-03).
 - Favicon a partir del logo: `favicon.ico` (16, 32 y 48 px), `icon.svg` dibujado sobre una
   cuadrícula de 16 px para que las barras se vean nítidas, y `apple-icon.png` de 180 px.
+- Spinner central mientras hay peticiones en curso o carga una ruta; espera 120 ms antes de
+  aparecer, se queda al menos 300 ms, no se apaga entre dos peticiones seguidas y cubre también
+  los diálogos abiertos.
+- Transiciones entre pantallas y animación de diálogos, menús, aviso de éxito, errores y contenido
+  cargado; se desactivan con `prefers-reduced-motion`.
+- Tablas de productos y usuarios con buscador rápido, orden por cada columna (ascendente,
+  descendente y orden de la API), paginado de 10, 25 o 50 filas y el estado en la URL. En móvil, el
+  orden se elige con un selector (HU-02, HU-03).
+- Acciones de cada fila con estado al pasar el cursor que se distingue de la fila, y tooltip al
+  pasar el cursor o llegar con el teclado.
+- Solicitud a la API de paginado, búsqueda y orden en `GET /products` y `GET /users`
+  (`docs/solicitudes/SOL-001-paginado-busqueda-orden.md`).
+- Carga masiva de productos (maquetación): histórico de cargas con búsqueda, orden y paginado;
+  nueva carga en tres pasos (archivo, columnas a partir del encabezado de `data/productos.csv` y
+  revisión); resumen con el resultado por fila, lo que quedó en la base, los motivos de rechazo,
+  el detalle fila por fila con el valor original frente al guardado y la descarga del reporte.
+- Solicitud a la API de los endpoints de carga masiva (`docs/solicitudes/SOL-002-carga-masiva.md`).
+
+### Corregido
+
+- El contenido ya no se angosta mientras se ve el spinner: se reserva el canal de la barra de
+  desplazamiento y la tabla de productos ya no abre una barra horizontal.
+- El spinner ya no se abre durante la transición entre pantallas, donde quedaba tapado por el
+  esqueleto y el velo caía de golpe al terminar. Si al acabar la transición sigue habiendo
+  trabajo, aparece tras el retardo de siempre.
 
 ### Cambiado
+
+- Catálogo y productos siguen el contrato 1.3 de la API: los conteos salen de `productCount` de
+  `/categories` y los productos de una categoría o subcategoría se piden con los filtros de
+  `GET /products`, que ahora responde por páginas. Tras crear, editar o borrar un producto se
+  descarta la caché de categorías para que los conteos no queden viejos.
+- Barra lateral: el enlace bajo el cursor se aclara y adelanta su icono; el activo lleva marca e
+  icono amarillos. Al contraerse anima el ancho y desvanece los textos; contraída, cada enlace
+  muestra su nombre en un tooltip. El botón para contraer pasa al pie de la barra.
 
 - Estilos con Tailwind CSS 4 sobre los tokens de la línea gráfica en lugar de CSS Modules (D-07).
 - Estructura en diseño atómico con grupos de rutas `(auth)` y `(app)` (D-08).

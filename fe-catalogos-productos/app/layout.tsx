@@ -4,6 +4,7 @@ import { Archivo } from 'next/font/google';
 import { DEFAULT_LOCALE, DISPLAY_TIME_ZONE } from '@/common/constants';
 import { rootMetadata } from '@/common/i18n/metadata';
 import messages from '@/common/i18n/messages/es.json';
+import { LoadingOverlay } from '@/components/ui/organisms/LoadingOverlay';
 import { ToastProvider } from '@/components/ui/organisms/ToastProvider';
 import { ServicesProvider } from '@/lib/services/ServicesProvider';
 import { SessionProvider } from '@/lib/session/SessionProvider';
@@ -32,6 +33,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <SessionProvider>
               <ToastProvider>{children}</ToastProvider>
             </SessionProvider>
+            <LoadingOverlay />
           </ServicesProvider>
         </NextIntlClientProvider>
       </body>

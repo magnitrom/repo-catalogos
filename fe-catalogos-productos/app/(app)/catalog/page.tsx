@@ -1,13 +1,13 @@
 import { Suspense } from 'react';
 import { pageMetadata } from '@/common/i18n/metadata';
-import { CatalogColumns } from '@/components/catalog/CatalogColumns';
+import { CatalogScreen } from '@/components/catalog/CatalogScreen';
 
 export const generateMetadata = pageMetadata('catalog');
 
 export default function CatalogPage() {
   return (
     <Suspense>
-      <CatalogColumns />
+      <CatalogScreen />
     </Suspense>
   );
 }

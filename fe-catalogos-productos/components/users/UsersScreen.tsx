@@ -6,23 +6,26 @@ import { Permission } from '@/common/enums';
 import { Button } from '@/components/ui/atoms/Button';
 import { Icon } from '@/components/ui/atoms/Icon';
 import { Alert } from '@/components/ui/molecules/Alert';
+import { Pagination, SortPicker } from '@/components/ui/molecules/DataTable';
 import { PageHeader } from '@/components/ui/molecules/PageHeader';
-import { ErrorState } from '@/components/ui/molecules/States';
+import { SearchField } from '@/components/ui/molecules/SearchField';
+import { EmptyState, ErrorState } from '@/components/ui/molecules/States';
 import type { ActionItem } from '@/components/ui/organisms/ActionMenu';
 import { ConfirmDialog } from '@/components/ui/organisms/Dialog';
 import { useToast } from '@/components/ui/organisms/ToastProvider';
-import { isSelf } from '@/core/users/domain/managed-user';
+import { USER_SORT_KEYS, isSelf } from '@/core/users/domain/managed-user';
 import type { ManagedUser, TemporaryPassword } from '@/core/users/domain/managed-user';
 import { useDescribeError } from '@/hooks/useDescribeError';
 import type { ErrorDescription } from '@/hooks/useDescribeError';
 import { useRoles } from '@/hooks/useRoles';
-import { useUsers } from '@/hooks/useUsers';
+import { useTableQuery } from '@/hooks/useTableQuery';
+import { useUsersPage } from '@/hooks/useUsers';
 import { useServices } from '@/lib/services/ServicesProvider';
 import { useSession } from '@/lib/session/SessionProvider';
 import { ChangeRoleDialog } from './ChangeRoleDialog';
 import { CreateUserDialog } from './CreateUserDialog';
 import { TempPasswordDialog } from './TempPasswordDialog';
-import { UsersList } from './UsersList';
+import { USER_COLUMN_LABEL, UsersList } from './UsersList';
 
 type Pending =
   | { kind: 'create' }
@@ -39,7 +42,8 @@ type Pending =
 export function UsersScreen() {
   const t = useTranslations('users');
   const { can, user: sessionUser } = useSession();
-  const users = useUsers();
+  const table = useTableQuery(USER_SORT_KEYS);
+  const users = useUsersPage(table.query);
   const roles = useRoles();
   const [pending, setPending] = useState<Pending | null>(null);
 
@@ -98,15 +102,51 @@ export function UsersScreen() {
           )
         }
       />
+      <div className="mb-3.5 flex flex-wrap items-center gap-x-4 gap-y-3">
+        <SearchField
+          value={table.query.search}
+          onChange={table.setSearch}
+          label={t('searchLabel')}
+          placeholder={t('searchPlaceholder')}
+          className="w-full sm:w-80"
+        />
+        {users.data && (
+          <p className="text-sm text-muted tabular-nums" aria-live="polite">
+            {users.query.search
+              ? t('countFiltered', { total: users.data.total, query: users.query.search })
+              : t('count', { total: users.data.total })}
+          </p>
+        )}
+        <SortPicker
+          options={USER_SORT_KEYS.map((key) => ({
+            key,
+            label: t(`columns.${USER_COLUMN_LABEL[key]}`),
+          }))}
+          sort={table.query.sort}
+          onChange={table.setSort}
+          className="sm:ml-auto md:hidden"
+        />
+      </div>
       {users.status === 'error' ? (
         <ErrorState error={users.error} title={t('loadFailed')} onRetry={users.reload} />
+      ) : users.data?.total === 0 ? (
+        <EmptyState title={t('noMatchTitle', { query: users.query.search })}>
+          {t('noMatchBody')}
+        </EmptyState>
       ) : (
-        <UsersList
-          users={users.status === 'success' ? users.data : null}
-          roleName={roleName}
-          actionsFor={actionsFor}
-          isSelf={(u) => isSelf(u, sessionUser?.username)}
-        />
+        <>
+          <UsersList
+            users={users.data?.items ?? null}
+            roleName={roleName}
+            actionsFor={actionsFor}
+            isSelf={(u) => isSelf(u, sessionUser?.username)}
+            sort={table.query.sort}
+            onSort={table.toggleSort}
+          />
+          {users.data && (
+            <Pagination page={users.data} onPage={table.setPage} onPageSize={table.setPageSize} />
+          )}
+        </>
       )}
 
       {pending?.kind === 'create' && (

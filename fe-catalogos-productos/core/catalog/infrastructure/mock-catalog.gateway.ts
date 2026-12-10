@@ -7,24 +7,31 @@ import { PRODUCTS_SEED } from '@/core/products/infrastructure/mock/products.seed
 import type { CatalogGateway } from '../application/catalog.gateway';
 import type { Category, SubCategory } from '../domain/catalog';
 
-const uniqueSorted = (values: string[]) => [...new Set(values)].sort();
+/** Códigos distintos, ordenados, con cuántas veces aparece cada uno. */
+function countSorted(values: string[]): [string, number][] {
+  const counts = new Map<string, number>();
+  for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
+  return [...counts.entries()].sort(([a], [b]) => a.localeCompare(b));
+}
 
 /**
  * Catálogo de maquetación (D-10), derivado de la semilla de productos, mientras la API no publique
- * `/categories`. Mismas firmas y mismo 404 que el contrato.
+ * `/categories` o se trabaje sin ella. Mismas firmas, mismo `productCount` y mismo 404 que el
+ * contrato (5.2).
  */
 export class MockCatalogGateway implements CatalogGateway {
   async listCategories(): Promise<Category[]> {
     await delay(UiTiming.MockLatencyMs);
-    return uniqueSorted(PRODUCTS_SEED.map((p) => p.categoryCode)).map((code) => ({
+    return countSorted(PRODUCTS_SEED.map((p) => p.categoryCode)).map(([code, productCount]) => ({
       code,
       name: code,
+      productCount,
     }));
   }
 
   async listSubcategories(categoryCode: string): Promise<SubCategory[]> {
     await delay(UiTiming.MockLatencyMs);
-    const codes = uniqueSorted(
+    const codes = countSorted(
       PRODUCTS_SEED.filter((p) => p.categoryCode === categoryCode).map((p) => p.subCategoryCode),
     );
     if (codes.length === 0) {
@@ -34,6 +41,6 @@ export class MockCatalogGateway implements CatalogGateway {
         translate('mockApi.categoryNotFound', { code: categoryCode }),
       );
     }
-    return codes.map((code) => ({ code, name: code, categoryCode }));
+    return codes.map(([code, productCount]) => ({ code, name: code, categoryCode, productCount }));
   }
 }

@@ -30,7 +30,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toast && (
           <span
             key={toast.id}
-            className="inline-flex items-center gap-2.5 rounded-control bg-ink px-4 py-3 text-[14.5px] font-[550] text-white shadow-float"
+            className="inline-flex animate-toast items-center gap-2.5 rounded-control bg-ink px-4 py-3 text-[14.5px] font-[550] text-white shadow-float"
           >
             <Icon name="check" className="text-signal" />
             {toast.message}

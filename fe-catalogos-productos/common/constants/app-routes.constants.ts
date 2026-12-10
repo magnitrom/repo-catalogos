@@ -10,6 +10,8 @@ export const AppRoute = {
   NewProduct: '/products/new',
   Users: '/users',
   Roles: '/roles',
+  Imports: '/imports',
+  NewImport: '/imports/new',
 } as const;
 
 /** Pantalla a la que se llega tras iniciar sesión si no se pidió otra. */
@@ -28,6 +30,7 @@ function withQuery(path: string, params: Partial<Record<QueryParam, string | und
 export const appPath = {
   product: (id: number) => `${AppRoute.Products}/${id}`,
   editProduct: (id: number) => `${AppRoute.Products}/${id}/edit`,
+  importBatch: (id: number) => `${AppRoute.Imports}/${id}`,
   products: (search?: string) =>
     withQuery(AppRoute.Products, { [QueryParam.Search]: search?.trim() || undefined }),
   catalog: (category?: string, subcategory?: string) =>

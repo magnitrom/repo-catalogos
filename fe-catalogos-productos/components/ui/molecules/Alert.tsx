@@ -31,7 +31,7 @@ export function Alert({ tone, title, children, requestId }: AlertProps) {
     <div
       role={tone === 'danger' ? 'alert' : 'status'}
       className={cx(
-        'flex gap-2.5 rounded-control border px-3.5 py-3 text-[14.5px] leading-[21px]',
+        'flex animate-reveal gap-2.5 rounded-control border px-3.5 py-3 text-[14.5px] leading-[21px]',
         look.box,
       )}
     >

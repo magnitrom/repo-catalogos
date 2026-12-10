@@ -61,7 +61,7 @@ export function ProductDetail() {
   const name = p.upcDescription ?? fallback;
 
   return (
-    <>
+    <div className="animate-reveal">
       <PageHeader
         crumbs={[{ label: t('products.title'), href: AppRoute.Products }, { label: name }]}
         title={<ProductName description={p.upcDescription} />}
@@ -114,7 +114,7 @@ export function ProductDetail() {
         onClose={() => setConfirming(false)}
         onDeleted={() => router.replace(AppRoute.Products)}
       />
-    </>
+    </div>
   );
 }
 

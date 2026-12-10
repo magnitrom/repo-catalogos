@@ -1,12 +1,17 @@
 import type { UsersGateway } from './users.gateway';
-import type { CreatedUser, ManagedUser, TemporaryPassword } from '../domain/managed-user';
+import type { Page } from '@/core/shared/domain/table-query';
+import type {
+  CreatedUser,
+  ManagedUser,
+  TemporaryPassword,
+  UserQuery,
+} from '../domain/managed-user';
 
 /** Casos de uso de la administración de usuarios. */
 export function createUsersUseCases(gateway: UsersGateway) {
   return {
-    /** Ordenados por correo para encontrar a alguien de un vistazo. */
-    listUsers: async (): Promise<ManagedUser[]> =>
-      (await gateway.list()).sort((a, b) => a.username.localeCompare(b.username)),
+    /** Sin orden elegido, la API los da por antigüedad (contrato, 5.5). */
+    searchUsers: (query: UserQuery): Promise<Page<ManagedUser>> => gateway.search(query),
 
     /** El correo se envía en minúsculas y sin espacios, como lo guarda la API. */
     createUser: (username: string, role: string): Promise<CreatedUser> =>

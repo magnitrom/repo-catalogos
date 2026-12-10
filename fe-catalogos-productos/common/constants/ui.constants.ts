@@ -13,7 +13,24 @@ export const UiTiming = {
   ToastMs: 4000,
   /** Latencia simulada de los datos de maquetación. */
   MockLatencyMs: 250,
+  /** Espera antes de mostrar el spinner: lo que responde antes no parpadea. */
+  SpinnerDelayMs: 120,
+  /**
+   * Tiempo mínimo en pantalla del spinner una vez visible, para que no destelle. Más largo, el
+   * velo se queda sobre contenido que ya llegó y la pantalla se siente lenta.
+   */
+  SpinnerMinMs: 300,
+  /** Margen antes de ocultarlo: dos peticiones seguidas no lo apagan y lo vuelven a encender. */
+  SpinnerHideGraceMs: 80,
+  /** Pausa al escribir en el buscador de una tabla antes de filtrar. */
+  SearchDebounceMs: 250,
+  /** Cada cuánto se consulta el avance de una carga masiva en proceso. */
+  ImportPollMs: 900,
 } as const;
+
+/** Filas por página que ofrece el paginador; la primera es la de partida. */
+export const PAGE_SIZE_OPTIONS = [10, 25, 50] as const;
+export const DEFAULT_PAGE_SIZE = PAGE_SIZE_OPTIONS[0];
 
 /** Por debajo de este ancho la barra lateral empieza contraída si no hay preferencia guardada. */
 export const SIDEBAR_COLLAPSE_BELOW_PX = 1024;
