@@ -10,7 +10,7 @@ Todos los cambios notables de la API se documentan aquí. El formato sigue
 
 - Gobernanza del proyecto: reglas de arquitectura, convenciones, calidad, seguridad y entrega
   (`docs/GOVERNANCE.md`, `AGENTS.md`).
-- Registro de decisiones de arquitectura con 21 ADR sobre las diferencias con el enunciado
+- Registro de decisiones de arquitectura con 22 ADR sobre las diferencias con el enunciado
   (`docs/adr/`).
 - Esquema de base de datos completo: catálogo, productos, usuarios, roles, permisos y sesiones, con
   el código UPC único y validado como 12 dígitos (HU-01).

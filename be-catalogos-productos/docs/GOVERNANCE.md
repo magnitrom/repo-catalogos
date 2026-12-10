@@ -189,7 +189,7 @@ Con una contraseña temporal pendiente de cambio solo responden `/auth/me`, `/au
   body ni en la URL (ADR-004, ADR-005).
 - Campos JSON en camelCase: `id`, `upcDescription`, `upcCode`, `categoryCode`, `subCategoryCode`,
   `dateAdded`, `updatedDate`, `addedBy`, `modifiedBy`. `upcCode` es texto de 12 dígitos (ADR-013).
-  La auditoría es de solo lectura: la fija el servidor (ADR-014). El UPC no se edita después del
+  La auditoría es de solo lectura: la fija el servidor y enviarla es 400 (ADR-022). El UPC no se edita después del
   alta (ADR-021).
 - Entrada: se quitan los espacios alrededor de los textos y los códigos de categoría y subcategoría
   pasan a mayúsculas. Un error de negocio causado por un campo del cuerpo nombra ese campo en
@@ -364,7 +364,7 @@ lista en «Diferencias con el enunciado» del README. Análisis previo en
 | 11  | `.env` commiteado                        | Solo `.env.example`; `cp .env.example .env`      | 011 |
 | 12  | `POST /load` sin token                   | Sin endpoint; `npm run db:load`                  | 012 |
 | 13  | `UpcCode` numérico                       | `varchar(12)` con restricción de 12 dígitos      | 013 |
-| 14  | Auditoría enviada por el Front           | La fija el servidor; enviarla es 400             | 014 |
+| 14  | Auditoría enviada por el Front           | La fija el servidor; enviarla es 400             | 022 |
 | 15  | Unicidad verificada en el Front          | Restricción única y 409 en la API                | 015 |
 | 16  | Cargar todas las filas tal como vienen   | Cuarentena con normalización, resumen y reporte  | 016 |
 | 17  | Editar todos los campos del producto     | El UPC queda fijo desde el alta                  | 021 |
