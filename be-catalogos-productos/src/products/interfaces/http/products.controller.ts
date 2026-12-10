@@ -72,8 +72,8 @@ export class ProductsController {
   async list(@Query() query: ProductListQueryDto): Promise<ProductPageResponse> {
     const page = await this.listProducts.execute({
       q: query.q,
-      categoryCode: query.categoryCode || undefined,
-      subCategoryCode: query.subCategoryCode || undefined,
+      categoryCode: query.categoryCode,
+      subCategoryCode: query.subCategoryCode,
       page: toPageRequest(query, ProductSortField.Id),
     });
     return { ...page, items: page.items.map(toResponse) };

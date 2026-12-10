@@ -4,7 +4,7 @@ import { PageDefaults } from '../constants';
 import type { PageRequest } from '../domain/page';
 import { SortOrder } from '../enums';
 import { VALIDATION_MESSAGES as V } from '../messages';
-import { ToInt, Trim } from './dto-transforms';
+import { BlankAsAbsent, ToInt, Trim } from './dto-transforms';
 
 /**
  * Parámetros comunes de los listados (diseño 010, 4.2). Cada recurso agrega `sort` con su enum y sus
@@ -43,6 +43,7 @@ export abstract class ListQueryDto {
 
   @ApiPropertyOptional({ enum: SortOrder, default: SortOrder.Asc })
   @IsOptional()
+  @BlankAsAbsent()
   @IsEnum(SortOrder, { message: V.oneOf(Object.values(SortOrder)) })
   order?: SortOrder;
 }

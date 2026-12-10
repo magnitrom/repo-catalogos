@@ -109,6 +109,17 @@ describe('Productos (e2e)', () => {
         .replace(/\p{Diacritic}/gu, '')
         .toLowerCase();
 
+    it('un parámetro vacío o de solo espacios se trata como ausente', async () => {
+      const ids = (p: { items: { id: number }[] }) => p.items.map((i) => i.id);
+      const plain = await list();
+      const blank = await list(
+        '?page=&pageSize=&q=&sort=&order=&categoryCode=&subCategoryCode=%20',
+      );
+      expect(blank).toMatchObject({ total: plain.total, page: 1, pageSize: 20 });
+      expect(ids(blank)).toEqual(ids(plain));
+      expect((await list('?page=%20&pageSize=%20')).page).toBe(1);
+    });
+
     it('sin parámetros devuelve la primera página de 20 ordenada por id', async () => {
       const page = await list();
       expect(page).toMatchObject({ page: 1, pageSize: 20 });

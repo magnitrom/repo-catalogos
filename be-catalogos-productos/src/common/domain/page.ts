@@ -1,4 +1,4 @@
-import type { SortOrder } from '../enums/list-query.enum';
+import type { SortOrder } from '../enums';
 
 /** Una página de un listado: las filas pedidas y el total sin paginar. */
 export interface Page<T> {

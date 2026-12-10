@@ -225,7 +225,12 @@ describe('Usuarios y roles (e2e)', () => {
       for (const u of page.items) expect(u.username).toContain('e2e-users');
     });
 
-    it.each(['_', '%25'])('trata %p como texto literal', async (q) => {
+    it('un parámetro vacío se trata como ausente', async () => {
+      const blank = await list('?page=&pageSize=&q=&sort=&order=&role=&active=%20');
+      expect(blank).toMatchObject({ total: (await list()).total, page: 1, pageSize: 20 });
+    });
+
+    it.each(['_', '%25', '%5C'])('trata %p como texto literal', async (q) => {
       expect((await list(`?q=${q}`)).total).toBe(0);
     });
 
