@@ -1,14 +1,21 @@
-import { ValidationPipe, type ValidationError } from '@nestjs/common';
-import { ERROR_MESSAGES } from '../messages';
+import { ValidationPipe, type ArgumentMetadata, type ValidationError } from '@nestjs/common';
+import { NULL_CHAR } from '../constants';
+import { ERROR_MESSAGES, VALIDATION_MESSAGES } from '../messages';
 import type { FieldError } from './error-body';
 import { ValidationFailedException } from './validation-failed.exception';
 
 /** Restricción con la que class-validator marca un campo que el DTO no declara. */
 const UNKNOWN_FIELD_CONSTRAINT = 'whitelistValidation';
 
-/** Aplana los errores anidados de class-validator a `{ field, message }` con la ruta del campo. */
-function toFieldErrors(errors: ValidationError[], parent?: string): FieldError[] {
-  return errors.flatMap((e) => {
+/** Orígenes de datos del cliente que se revisan antes de validar. */
+const CLIENT_INPUT: ReadonlySet<ArgumentMetadata['type']> = new Set(['body', 'query', 'param']);
+
+/**
+ * Aplana los errores anidados de class-validator a `{ field, message }` con la ruta del campo, sin
+ * pares repetidos (`IsInt`, `Min` y `Max` pueden fallar juntos con el mismo mensaje).
+ */
+export function toFieldErrors(errors: ValidationError[], parent?: string): FieldError[] {
+  const all = errors.flatMap((e): FieldError[] => {
     const field = parent ? `${parent}.${e.property}` : e.property;
     const own = Object.entries(e.constraints ?? {}).map(([constraint, message]) => ({
       field,
@@ -16,11 +23,44 @@ function toFieldErrors(errors: ValidationError[], parent?: string): FieldError[]
     }));
     return [...own, ...toFieldErrors(e.children ?? [], field)];
   });
+  const seen = new Set<string>();
+  return all.filter(({ field, message }) => {
+    const key = `${field}\n${message}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
-/** Validación global de DTO: descarta y rechaza campos no declarados, convierte tipos. */
+/** Ruta del primer texto que contiene el carácter nulo, recorriendo objetos y listas. */
+export function findNullCharPath(value: unknown, path = ''): string | undefined {
+  if (typeof value === 'string') return value.includes(NULL_CHAR) ? path : undefined;
+  if (value === null || typeof value !== 'object') return undefined;
+  for (const [key, child] of Object.entries(value)) {
+    const found = findNullCharPath(child, path ? `${path}.${key}` : key);
+    if (found !== undefined) return found;
+  }
+  return undefined;
+}
+
+/**
+ * Validación global: rechaza el carácter nulo en cuerpo, query y parámetros (PostgreSQL no lo admite
+ * y respondería 500), descarta y rechaza campos no declarados y convierte tipos.
+ */
+class ApiValidationPipe extends ValidationPipe {
+  override transform(value: unknown, metadata: ArgumentMetadata): Promise<unknown> {
+    if (CLIENT_INPUT.has(metadata.type)) {
+      const field = findNullCharPath(value, metadata.data ?? '');
+      if (field !== undefined) {
+        throw new ValidationFailedException([{ field, message: VALIDATION_MESSAGES.nullChar() }]);
+      }
+    }
+    return super.transform(value, metadata) as Promise<unknown>;
+  }
+}
+
 export function createValidationPipe(): ValidationPipe {
-  return new ValidationPipe({
+  return new ApiValidationPipe({
     whitelist: true,
     forbidNonWhitelisted: true,
     transform: true,

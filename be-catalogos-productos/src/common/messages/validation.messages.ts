@@ -22,6 +22,7 @@ export const VALIDATION_MESSAGES = {
   integerRange: (min: number, max: number) => () =>
     `debe ser un número entero entre ${min} y ${max}`,
   oneOf: (values: readonly string[]) => () => `debe ser uno de: ${values.join(', ')}`,
+  nullChar: () => 'contiene un carácter no permitido',
   maxLength: ({ constraints }: ValidationContext) =>
     `no puede superar ${String(constraints[0])} caracteres`,
 } as const;

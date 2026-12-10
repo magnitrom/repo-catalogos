@@ -49,6 +49,9 @@ Todos los cambios notables de la API se documentan aquí. El formato sigue
 
 ### Corregido
 
+- Un texto con el carácter nulo en el cuerpo, la búsqueda o la ruta responde 400 con el campo en
+  lugar de un error interno; los errores de validación ya no se repiten en `details`.
+
 ### Seguridad
 
 - El inicio de sesión se hace por POST con las credenciales en el cuerpo, no en la URL (HU-03).

@@ -291,6 +291,37 @@ describe('Productos (e2e)', () => {
     expect(errorOf(res).details?.map((d) => d.field)).toContain(field);
   });
 
+  describe('Entrada robusta', () => {
+    const pairs = (res: request.Response) =>
+      (errorOf(res).details ?? []).map((d) => `${d.field}|${d.message}`);
+
+    it('rechaza el carácter nulo en el cuerpo con 400 en el campo, no 500', async () => {
+      const res = await as(admin)
+        .post('/products', { ...valid, upcDescription: 'a\u0000b' })
+        .expect(400);
+      expect(errorOf(res).details?.map((d) => d.field)).toEqual(['upcDescription']);
+    });
+
+    it('rechaza el carácter nulo en la búsqueda con 400 en q', async () => {
+      const res = await as(admin).get('/products?q=%00').expect(400);
+      expect(errorOf(res).details?.map((d) => d.field)).toEqual(['q']);
+    });
+
+    it.each([
+      ['/products?page=abc', 'GET'],
+      ['/products', 'POST'],
+    ])('no repite errores en details (%s %s)', async (url, method) => {
+      const res =
+        method === 'GET'
+          ? await as(admin).get(url).expect(400)
+          : await as(admin)
+              .post(url, { ...valid, upcCode: 731135748917 })
+              .expect(400);
+      expect(pairs(res).length).toBeGreaterThan(0);
+      expect(new Set(pairs(res)).size).toBe(pairs(res).length);
+    });
+  });
+
   it.each([
     ['categoría inexistente', { ...valid, categoryCode: 'ZZZ' }, E.UnknownCategory, 'categoryCode'],
     [

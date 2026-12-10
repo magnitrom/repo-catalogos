@@ -184,6 +184,28 @@ describe('Usuarios y roles (e2e)', () => {
     expect(usersOf(all).items.map((u) => u.username)).toContain(ADMIN.username);
   });
 
+  describe('Entrada robusta', () => {
+    it.each([
+      ['GET', '/users?q=%00', undefined, 'q'],
+      ['GET', '/users/a%00b', undefined, 'username'],
+      [
+        'POST',
+        '/roles',
+        { code: 'e2e-nul', name: 'x', permissions: ['products:read', 'x\u0000'] },
+        'permissions.1',
+      ],
+    ])(
+      'rechaza el carácter nulo con 400 en el campo, no 500 (%s %s)',
+      async (method, url, body, field) => {
+        const res =
+          method === 'GET'
+            ? await as(admin).get(url).expect(400)
+            : await as(admin).post(url, body).expect(400);
+        expect(errorOf(res).details?.map((d) => d.field)).toEqual([field]);
+      },
+    );
+  });
+
   describe('Listado', () => {
     const list = async (query = '') => usersOf(await as(admin).get(`/users${query}`).expect(200));
 
