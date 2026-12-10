@@ -38,9 +38,9 @@ Carga inicial del catálogo
   Aceptadas con observaciones: 4
   Rechazadas:                  9
     Cantidad de columnas inválida: 1
-    Contradicción: 1
-    DateAdded inválida: 1
+    Contradicción entre categoría y subcategoría: 1
     Duplicado exacto: 1
+    Fecha inválida: 1
     SubCategoryCode vacío: 1
     UpcCode duplicado: 1
     UpcCode inválido: 3
@@ -50,8 +50,8 @@ Carga inicial del catálogo
   Reporte por fila: reports/load-2026-12-09T120000Z.json
 ```
 
-El reporte guarda por fila la línea, el `Id` de origen, el resultado, los motivos, los valores
-originales y los normalizados. Las filas rechazadas y con observaciones salen además en el log.
+El reporte guarda por fila la línea, el `Id` de origen, el resultado, los motivos (cada uno con un
+código estable, como `invalid_upc_code`, y su texto), los valores originales y los normalizados. Las filas rechazadas y con observaciones salen además en el log.
 
 ## Variables de entorno
 
@@ -107,9 +107,10 @@ equivalente completa.
 Las decisiones técnicas de alcance local están en la sección 10 de la gobernanza (D-01 a D-08). Las
 que se tomen durante la implementación se agregan aquí con fecha, motivo y alternativa descartada.
 
-| Fecha      | Decisión                                                                                      | Motivo                                                                                            | Alternativa descartada                                          |
-| ---------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| 2026-12-09 | `@nestjs/config` fijado en 4.0.4                                                              | La línea 12 se publica solo como ESM y el proyecto es CommonJS (Nest 11); Jest no la carga        | Migrar el proyecto a ESM o transformar `node_modules` en Jest   |
-| 2026-12-09 | `test:e2e` corre Jest con `--experimental-vm-modules`                                         | Prisma 7 carga su motor de consultas con `import()` dinámico, que Jest solo admite con esa opción | Simular la base en los e2e: dejaría sin probar la conexión real |
-| 2026-12-09 | La regla de capas se aplica con `no-restricted-imports` de ESLint                             | Cubre las dos reglas que importan (dominio y aplicación sin infraestructura) sin otra dependencia | `eslint-plugin-boundaries`, que la gobernanza mencionaba        |
-| 2026-12-09 | Un producto que ya existe por su UPC no se toca en la carga; uno borrado por la API reaparece | No pisar en silencio las ediciones hechas desde la aplicación; el CSV es la fuente oficial        | Actualizar desde el CSV en cada carga                           |
+| Fecha      | Decisión                                                                                         | Motivo                                                                                            | Alternativa descartada                                          |
+| ---------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| 2026-12-09 | `@nestjs/config` fijado en 4.0.4                                                                 | La línea 12 se publica solo como ESM y el proyecto es CommonJS (Nest 11); Jest no la carga        | Migrar el proyecto a ESM o transformar `node_modules` en Jest   |
+| 2026-12-09 | `test:e2e` corre Jest con `--experimental-vm-modules`                                            | Prisma 7 carga su motor de consultas con `import()` dinámico, que Jest solo admite con esa opción | Simular la base en los e2e: dejaría sin probar la conexión real |
+| 2026-12-09 | Valores de dominio, parámetros y textos centralizados en `src/common/{enums,constants,messages}` | Un solo lugar para cambiar un texto o un valor; los motivos se agrupan por código y no por texto  | Constantes locales en cada archivo                              |
+| 2026-12-09 | La regla de capas se aplica con `no-restricted-imports` de ESLint                                | Cubre las dos reglas que importan (dominio y aplicación sin infraestructura) sin otra dependencia | `eslint-plugin-boundaries`, que la gobernanza mencionaba        |
+| 2026-12-09 | Un producto que ya existe por su UPC no se toca en la carga; uno borrado por la API reaparece    | No pisar en silencio las ediciones hechas desde la aplicación; el CSV es la fuente oficial        | Actualizar desde el CSV en cada carga                           |

@@ -18,6 +18,8 @@ CSV. Toda librería entra por puerto y adaptador.
 ## Convenciones
 
 - Archivos kebab-case con sufijo de rol (`create-product.use-case.ts`, `roles.guard.ts`).
+- Sin literales sueltos: valores de dominio en `src/common/enums`, patrones y parámetros en
+  `src/common/constants`, textos en `src/common/messages` (gobernanza 4.2).
 - Identificadores en inglés; commits, documentación y mensajes al usuario en español.
 - JSON en camelCase; fechas UTC ISO 8601 `YYYY-MM-DDTHH:mm:ssZ`; `upcCode` texto de 12 dígitos.
 - Tablas plural snake_case; restricciones con nombre; esquema solo por migraciones.

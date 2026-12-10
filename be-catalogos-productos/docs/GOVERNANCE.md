@@ -70,12 +70,18 @@ se documenta en un ADR y se lista en «Diferencias con el enunciado» del README
 |                                   | errores tipados.                                  | HTTP, JWT, CSV, `Date.now()`.     |
 | `src/<módulo>/application/`       | Casos de uso y puertos (interfaces).              | Implementaciones concretas.       |
 | `src/<módulo>/infrastructure/`    | Adaptadores: Prisma, JWT, CSV, hash, reloj; mapeo | Reglas de negocio.                |
-|                                   | dominio ↔ ORM.                                   |                                   |
+|                                   | dominio ↔ ORM.                                    |                                   |
 | `src/<módulo>/interfaces/http/`   | Controladores delgados, DTO, guards, decoradores. | Lógica: solo traduce y delega.    |
 | `src/<módulo>/interfaces/cli/`    | Comandos (`db:load`, `user:reset-password`).      | Lógica: solo invoca casos de uso. |
 | `src/<módulo>/<módulo>.module.ts` | Enlaza puertos con adaptadores por tokens.        | Lógica.                           |
 | `src/common/`                     | Filtro global de errores, interceptor de request  | Nada de un módulo concreto.       |
 |                                   | id, utilidades compartidas por tres o más.        |                                   |
+| `src/common/enums/`               | Todo valor de dominio con nombre: resultados,     | Valores sueltos en el código.     |
+|                                   | motivos, roles, permisos, variables, rutas.       |                                   |
+| `src/common/constants/`           | Patrones, límites, parámetros, matriz RBAC,       | Lógica.                           |
+|                                   | usuarios semilla, tokens de inyección.            |                                   |
+| `src/common/messages/`            | Todo texto para personas: errores, motivos de la  | Textos dentro de reglas, adapta-  |
+|                                   | carga, consola.                                   | dores o controladores.            |
 | `src/config/`                     | Carga y validación de variables de entorno.       | Lectura de `process.env` fuera.   |
 | `prisma/`                         | `schema.prisma` y `migrations/`.                  | Datos semilla con lógica.         |
 | `reports/`                        | Reportes de la carga (ignorada por git).          | Nada versionado.                  |
@@ -128,9 +134,18 @@ memoria → adaptador real → controlador, DTO y guard → módulo → OpenAPI,
 - Sin `console.log` ni código comentado en commits. El logger es el de NestJS (sección 7).
 - Idioma: identificadores en inglés; documentación, mensajes al usuario y commits en español
   (decisión D-03).
-- Dependencias entre capas aplicadas con ESLint (`eslint-plugin-boundaries`): `domain/` no importa
+- Dependencias entre capas aplicadas con ESLint (`no-restricted-imports`): `domain/` no importa
   de ninguna otra capa; `application/` solo de `domain/`; `infrastructure/` e `interfaces/` de
   `application/` y `domain/`.
+- Sin literales sueltos. Un valor de dominio con nombre es un `enum` de `src/common/enums`
+  (`ImportOutcome.Rejected`, `Permission.ProductsRead`, `EnvKey.DatabaseUrl`); un patrón, límite o
+  parámetro es una constante de `src/common/constants`; un texto para personas sale de
+  `src/common/messages`, con función cuando lleva datos. Cada carpeta tiene un `index.ts` y se
+  importa por él. Son TypeScript puro: ESLint impide que importen librerías u otras capas, así
+  cualquier capa puede usarlos. Las pruebas sí escriben los valores esperados literalmente: fijan
+  el contrato.
+- Un motivo o error lleva código estable (`enum`) y texto (`messages`): se agrupa y se compara por
+  código, nunca por el texto.
 
 ### 4.3 API (contrato)
 

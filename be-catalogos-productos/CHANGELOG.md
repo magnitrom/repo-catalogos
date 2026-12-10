@@ -22,6 +22,9 @@ Todos los cambios notables de la API se documentan aquí. El formato sigue
 
 ### Cambiado
 
+- Cada motivo del reporte de la carga trae un código estable además del texto, y el resumen agrupa
+  los rechazos por ese código (HU-01).
+
 ### Corregido
 
 ### Seguridad
