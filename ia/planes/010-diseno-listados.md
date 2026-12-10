@@ -14,13 +14,13 @@ lógica que ya existe en la base.
 
 ## 2. Objetivos, no objetivos y anti-objetivos
 
-| Objetivos                                               | No objetivos                                       | Anti-objetivos (fracaso aunque funcione)                    |
-| ------------------------------------------------------- | -------------------------------------------------- | ----------------------------------------------------------- |
-| `GET /products` con búsqueda, filtros, orden y paginado | Paginar categorías, subcategorías, roles, permisos | Un parámetro del cliente interpolado en SQL                 |
-| `GET /users` con el mismo esquema                       | Búsqueda difusa o por relevancia                   | Un orden no determinista: la misma fila en dos páginas      |
-| Respuesta con el total para numerar páginas             | Paginado por cursor («cargar más»)                 | Una búsqueda que no encuentra «Azúcar» al escribir «azucar» |
-| Parámetros inválidos → 400 con `details`, como el resto | Índices de texto (trigramas): 111 filas            | Que `%` o `_` en la búsqueda actúen como comodines          |
-| Contrato 1.3 y OpenAPI al día                           | Adaptar el Front (lo hace su sesión con el 1.3)    | `domain/` o `application/` importando NestJS, Prisma o HTTP |
+| Objetivos                                                 | No objetivos                                       | Anti-objetivos (fracaso aunque funcione)                    |
+| --------------------------------------------------------- | -------------------------------------------------- | ----------------------------------------------------------- |
+| `GET /products` con búsqueda, filtros, orden y paginado   | Paginar categorías, subcategorías, roles, permisos | Un parámetro del cliente interpolado en SQL                 |
+| `GET /users` con el mismo esquema; conteos en el catálogo | Búsqueda difusa o por relevancia                   | Un orden no determinista: la misma fila en dos páginas      |
+| Respuesta con el total para numerar páginas               | Paginado por cursor («cargar más»)                 | Una búsqueda que no encuentra «Azúcar» al escribir «azucar» |
+| Parámetros inválidos → 400 con `details`, como el resto   | Índices de texto (trigramas): 111 filas            | Que `%` o `_` en la búsqueda actúen como comodines          |
+| Contrato 1.3 y OpenAPI al día                             | Adaptar el Front (lo hace su sesión con el 1.3)    | `domain/` o `application/` importando NestJS, Prisma o HTTP |
 
 ## 3. Enfoques considerados
 
@@ -55,6 +55,12 @@ con `items: []` y el `total` real.
 - Entero decimal = solo dígitos: `1e3`, `1.5`, `-1` y `0x10` son 400 (misma lección que `:id` en
   HU-02).
 - Desempate siempre por `id` en el mismo sentido que `order`, para que el orden sea estable.
+- **Orden alfabético en español** (llamada del constructor tras la revisión): la base usa la
+  intercalación de la imagen Alpine, que ordena por bytes («Leche en Polvo» después de «Leche
+  Entera», «Á» después de la «z»). Las columnas de texto de productos se ordenan con
+  `COLLATE "es-x-icu"` (disponible en la base, verificado), el mismo orden que
+  `localeCompare(…, 'es')` en el Front. En usuarios no hace falta: los usuarios se guardan en
+  minúsculas y sin tildes.
 - Los `null` van al final en `asc` y al principio en `desc` (`NULLS LAST` / `NULLS FIRST`; es lo que
   hace PostgreSQL por defecto en `asc`, se fija explícito en ambos).
 
@@ -83,7 +89,23 @@ con `items: []` y el `total` real.
 - **Orden:** `id`, `username`, `role`, `active`, `createdAt`.
 - Prisma alcanza: sin SQL crudo.
 
-### 4.5 Arquitectura
+### 4.5 Conteos del catálogo
+
+Decisión de la persona tras la revisión del diseño (opción A): la pantalla de catálogo del Front
+mostraba el total, los productos por categoría y por subcategoría contando en memoria sobre el
+listado completo, que con el paginado ya no llega entero.
+
+- `GET /categories` → `{ code, name, productCount }[]`.
+- `GET /categories/:categoryCode/subcategories` → `{ code, name, categoryCode, productCount }[]`.
+- `productCount` cuenta todos los productos de la categoría o subcategoría (sin búsqueda ni
+  filtros); 0 si no tiene. Se calcula en la base en la misma consulta (`_count` de Prisma o
+  agrupación), sin bajar productos.
+- El total del catálogo es la suma de las categorías o el `total` de `GET /products`.
+- La lista de una subcategoría sale de `GET /products?subCategoryCode=X&sort=upcDescription`.
+- Alternativas descartadas: que el Front haga una llamada `pageSize=1` por categoría y subcategoría
+  (22 llamadas por pantalla) o subir el tope de `pageSize` (contradice el paginado).
+
+### 4.6 Arquitectura
 
 - `common/enums`: `SortOrder { Asc = 'asc', Desc = 'desc' }`, `ProductSortField`, `UserSortField`,
   `ListQueryParam` (nombres de los parámetros, para `details`).
@@ -99,7 +121,7 @@ con `items: []` y el `total` real.
 - La normalización de `q` (espacios, dígitos del UPC) es regla de producto: vive en
   `products/domain` y se prueba unitaria.
 
-### 4.6 Pruebas
+### 4.7 Pruebas
 
 - **Unitarias:** normalización de la búsqueda (vacía, solo espacios, dígitos con espacios), casos de
   uso con el repositorio en memoria (pasan la consulta tal cual).
@@ -109,13 +131,16 @@ con `items: []` y el `total` real.
   por subcategoría; `sort=updatedDate&order=desc` ordenado; `sort=upcDescription` con `null` al
   final; página fuera de rango → `items []`; `pageSize=101`, `page=0`, `page=1e3`, `sort=password`,
   `order=up`, parámetro desconocido → 400 con `details`; manager 200.
+- **e2e catálogo:** `productCount` de `BEB` igual al `total` de `GET /products?categoryCode=BEB`;
+  una subcategoría con un producto de prueba creado suma uno; la suma de las categorías es el total.
 - **e2e usuarios:** sobre, `q`, filtros `role` y `active`, orden por `username`, 400 en `active=si`.
 - Las e2e existentes que leen `GET /products` y `GET /users` pasan a leer `items`.
 
-### 4.7 Documentación
+### 4.8 Documentación
 
-- Contrato 1.3: sección de listados (parámetros, sobre, 400), esquemas `Page<T>`,
-  `ProductListQuery`, `UserListQuery`; nota para el Front: la búsqueda de la maqueta pasa a la API.
+- Contrato 1.3: sección de listados (parámetros, sobre, 400), `productCount` en el catálogo,
+  esquemas `Page<T>`, `ProductListQuery`, `UserListQuery`; nota para el Front: la búsqueda de la
+  maqueta pasa a la API.
 - README (curl de ejemplo), CHANGELOG, gobernanza 4.3 (listados paginados) e `ia/`.
 - No hay ADR: no se desvía del enunciado (pide un listado; no fija su forma).
 
