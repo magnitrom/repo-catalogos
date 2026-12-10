@@ -56,7 +56,7 @@ Todos los cambios notables del Front se documentan aquí. El formato sigue
   el detalle fila por fila con el valor original frente al guardado y la descarga del reporte.
 - Solicitud a la API de los endpoints de carga masiva (`docs/solicitudes/SOL-002-carga-masiva.md`).
 - Adaptador HTTP de la carga masiva según el contrato 1.4 (subida `multipart`, histórico, avance,
-  filas y reporte); se activa con `NEXT_PUBLIC_IMPORTS_SOURCE=api`.
+  filas y reporte), activo por defecto; `NEXT_PUBLIC_IMPORTS_SOURCE=mock` vuelve a la simulación.
 
 ### Corregido
 

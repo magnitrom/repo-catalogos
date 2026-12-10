@@ -238,7 +238,7 @@ Los valores de ejemplo son los correctos para local:
 ```dotenv
 NEXT_PUBLIC_API_URL=http://localhost:3000
 NEXT_PUBLIC_CATALOG_SOURCE=api
-NEXT_PUBLIC_IMPORTS_SOURCE=mock
+NEXT_PUBLIC_IMPORTS_SOURCE=api
 PORT=3001
 ```
 
@@ -255,9 +255,8 @@ El catálogo dice arriba cuál de las dos está en uso («Datos de la base» o �
 
 `NEXT_PUBLIC_IMPORTS_SOURCE` hace lo mismo con la carga masiva:
 
-- `mock` (el valor por defecto): las cargas se simulan en el navegador y se pierden al recargar.
-- `api`: usa `/imports` (contrato 1.4). Requiere una API que ya tenga la carga masiva; si
-  `GET /imports` con sesión de admin responde 404, esa API todavía no la tiene.
+- `api` (el valor por defecto): usa `/imports` (contrato 1.4); las cargas quedan en la base.
+- `mock`: las cargas se simulan en el navegador y se pierden al recargar.
 
 Inicio de sesión, usuarios y roles van siempre contra la API real.
 
@@ -294,8 +293,8 @@ Recorrido sugerido:
    - abrir un producto (con su etiqueta de código de barras);
    - crear uno, editarlo y eliminarlo.
 3. **Carga masiva**: ver el histórico, abrir un resumen y hacer una carga nueva con
-   `data/productos.csv`. Esta sección está maquetada: la carga se simula en el navegador y se pierde
-   al recargar (SOL-002).
+   `data/productos.csv` (con `NEXT_PUBLIC_IMPORTS_SOURCE=mock` la carga se simula en el navegador y
+   se pierde al recargar).
 4. **Usuarios** y **Roles**: crear un usuario con contraseña temporal, cambiarle el rol y crear un
    rol propio.
 5. Recargar la página: la sesión se mantiene.
