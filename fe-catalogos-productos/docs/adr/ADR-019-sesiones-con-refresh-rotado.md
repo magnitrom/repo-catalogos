@@ -20,9 +20,12 @@ la base, logout, desactivar o restablecer la contraseña cortan el acceso en la 
 
 ## Consecuencias en el Front
 
-- Ante un 401, `lib/api` llama una sola vez a `POST /auth/refresh` (un solo refresh en vuelo aunque
-  fallen varias peticiones a la vez) y reintenta la original. Si el refresh también da 401, borra el
+- Ante un 401, `lib/api` llama una sola vez a `POST /auth/refresh` (un solo refresh en vuelo por
+  pestaña aunque fallen varias peticiones a la vez) y reintenta la original. Si el refresh da 401,
+  reintenta una vez la original: otra pestaña pudo renovar a la vez y las cookies ya son las nuevas
+  (la API no cierra la sesión por un reuso dentro de 10 segundos). Si vuelve a dar 401, borra el
   estado local y va a `/login` con «La sesión expiró».
+- Al recargar la página, un 401 de `/auth/me` sigue el mismo camino: refresh antes de ir al login.
 - Logout llama a `POST /auth/logout` aunque la sesión parezca vencida: es público y revoca la sesión
   en la API.
 - Un 429 en login muestra el mensaje de la API y no reintenta solo.

@@ -1,3 +1,4 @@
+import { AuthSettings } from '../../common/constants';
 import { DomainErrorCode } from '../../common/enums';
 import { buildAuth, makeUser, SESSION_TTL_MS } from './auth.test-doubles';
 import { Login } from './login.use-case';
@@ -26,11 +27,33 @@ describe('RefreshSession', () => {
     expect(sessions.tokens[1]?.expiresAt).toEqual(first.expiresAt);
   });
 
-  it('ante el reuso de un refresh ya rotado revoca la sesión entera', async () => {
-    const { refresh, first } = await build();
+  it('ante el reuso de un refresh ya rotado, pasada la gracia, revoca la sesión entera', async () => {
+    const { refresh, first, clock } = await build();
     const second = await refresh.execute(first.refreshToken);
+    clock.advance(AuthSettings.RefreshReuseGraceMs);
     await expect(refresh.execute(first.refreshToken)).rejects.toThrow(expired);
     await expect(refresh.execute(second.refreshToken)).rejects.toThrow(expired);
+  });
+
+  it('otra pestaña que reusa el refresh recién rotado recibe 401 sin cerrar la sesión', async () => {
+    const { refresh, first, clock } = await build();
+    const second = await refresh.execute(first.refreshToken);
+    clock.advance(AuthSettings.RefreshReuseGraceMs - 1);
+    await expect(refresh.execute(first.refreshToken)).rejects.toThrow(expired);
+    await expect(refresh.execute(second.refreshToken)).resolves.toBeDefined();
+  });
+
+  it('dos refresh simultáneos con la misma cookie: uno rota y la sesión sigue', async () => {
+    const { refresh, first } = await build();
+    const results = await Promise.allSettled([
+      refresh.execute(first.refreshToken),
+      refresh.execute(first.refreshToken),
+    ]);
+    const won = results.find((r) => r.status === 'fulfilled');
+    expect(results.filter((r) => r.status === 'rejected')).toHaveLength(1);
+    expect(won).toBeDefined();
+    const winner = (won as PromiseFulfilledResult<{ refreshToken: string }>).value;
+    await expect(refresh.execute(winner.refreshToken)).resolves.toBeDefined();
   });
 
   it('rechaza un refresh vencido, ausente o desconocido', async () => {

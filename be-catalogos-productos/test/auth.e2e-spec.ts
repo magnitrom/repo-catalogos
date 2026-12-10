@@ -3,6 +3,7 @@ import { ThrottlerGuard } from '@nestjs/throttler';
 import { sign } from 'jsonwebtoken';
 import request from 'supertest';
 import { App } from 'supertest/types';
+import { AuthSettings } from '../src/common/constants';
 import { PrismaService } from '../src/common/infrastructure/prisma.service';
 import {
   cookie,
@@ -117,7 +118,7 @@ describe('Autenticación (e2e)', () => {
     }
   });
 
-  it('refresh rota la cookie; reusar la vieja cierra la sesión', async () => {
+  it('refresh rota la cookie; otra pestaña que reusa la vieja al instante no cierra la sesión', async () => {
     const first = await login(ADMIN);
     const second = await http()
       .post('/auth/refresh')
@@ -125,7 +126,26 @@ describe('Autenticación (e2e)', () => {
       .expect(200);
     expect(cookie(second, 'refresh_token')).not.toBe(cookie(first, 'refresh_token'));
     await http().post('/auth/refresh').set('Cookie', cookie(first, 'refresh_token')).expect(401);
+    await http().get('/auth/me').set('Cookie', cookie(second, 'access_token')).expect(200);
+  });
+
+  it('reusar un refresh rotado hace más que la gracia cierra la sesión', async () => {
+    const first = await login(ADMIN);
+    const second = await http()
+      .post('/auth/refresh')
+      .set('Cookie', cookie(first, 'refresh_token'))
+      .expect(200);
+    const sessionOf = await app.get(PrismaService).refreshToken.findFirstOrThrow({
+      where: { revokedAt: { not: null }, session: { user: { username: ADMIN.username } } },
+      orderBy: { id: 'desc' },
+    });
+    await app.get(PrismaService).refreshToken.updateMany({
+      where: { sessionId: sessionOf.sessionId, revokedAt: { not: null } },
+      data: { revokedAt: new Date(Date.now() - 2 * AuthSettings.RefreshReuseGraceMs) },
+    });
+    await http().post('/auth/refresh').set('Cookie', cookie(first, 'refresh_token')).expect(401);
     await http().post('/auth/refresh').set('Cookie', cookie(second, 'refresh_token')).expect(401);
+    await http().get('/auth/me').set('Cookie', cookie(second, 'access_token')).expect(401);
   });
 
   it('logout revoca la sesión, borra las cookies y el access anterior deja de valer', async () => {

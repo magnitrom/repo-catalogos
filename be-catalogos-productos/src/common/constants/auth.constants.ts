@@ -6,6 +6,11 @@ export const AuthSettings = {
   RefreshTokenBytes: 64,
   /** Intentos de login y refresh por IP en la ventana (5.7 del diseño). */
   LoginThrottle: { limit: 5, ttlMs: 60_000 },
+  /**
+   * Tras rotar un refresh, el viejo reusado dentro de esta ventana se toma como otra pestaña que
+   * pidió lo mismo a la vez: 401 sin cerrar la sesión. Pasada la ventana, el reuso la cierra.
+   */
+  RefreshReuseGraceMs: 10_000,
 } as const;
 
 export const PasswordPolicy = {

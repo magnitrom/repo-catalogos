@@ -1,4 +1,5 @@
 import type { Clock } from '../../common/application/clock.port';
+import { AuthSettings } from '../../common/constants';
 import { SessionExpiredError } from '../domain/auth.errors';
 import { toUserView } from '../domain/user';
 import type { IssuedSession } from './issued-session';
@@ -8,7 +9,8 @@ import type { UserRepository } from './user-repository.port';
 
 /**
  * Renueva el access token rotando el refresh (ADR-019). La sesión es absoluta: el refresh nuevo
- * hereda el vencimiento del anterior. Reusar uno ya rotado revoca la sesión entera.
+ * hereda el vencimiento del anterior. Reusar uno ya rotado revoca la sesión entera, salvo dentro de
+ * `RefreshReuseGraceMs`: ahí es otra pestaña que renovó a la vez y solo recibe 401.
  */
 export class RefreshSession {
   constructor(
@@ -26,7 +28,9 @@ export class RefreshSession {
     const now = this.clock.now();
 
     if (record.revokedAt) {
-      await this.sessions.revokeSession(record.sessionId, now);
+      if (!this.isConcurrentRefresh(record.revokedAt, now)) {
+        await this.sessions.revokeSession(record.sessionId, now);
+      }
       throw new SessionExpiredError();
     }
     if (record.sessionRevokedAt || record.expiresAt <= now) throw new SessionExpiredError();
@@ -39,10 +43,8 @@ export class RefreshSession {
 
     const next = this.tokens.newRefreshToken();
     const rotated = await this.sessions.rotate(record.id, next.hash, record.expiresAt, now);
-    if (!rotated) {
-      await this.sessions.revokeSession(record.sessionId, now);
-      throw new SessionExpiredError();
-    }
+    // Otra petición lo rotó en este mismo instante: es la misma persona, no un reuso.
+    if (!rotated) throw new SessionExpiredError();
     const accessToken = await this.tokens.signAccess({
       userId: user.id,
       sessionId: record.sessionId,
@@ -53,5 +55,10 @@ export class RefreshSession {
       expiresAt: record.expiresAt,
       user: toUserView(user),
     };
+  }
+
+  /** Reuso dentro de la gracia: otra pestaña renovó con la misma cookie hace un momento. */
+  private isConcurrentRefresh(revokedAt: Date, now: Date): boolean {
+    return now.getTime() - revokedAt.getTime() < AuthSettings.RefreshReuseGraceMs;
   }
 }

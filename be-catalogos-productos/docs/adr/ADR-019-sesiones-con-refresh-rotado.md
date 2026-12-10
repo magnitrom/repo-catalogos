@@ -12,7 +12,9 @@ El token no expira, para que el usuario no tenga que volver a iniciar sesión.
 El login crea una **sesión** en la base que dura `REFRESH_EXPIRES_IN` (7 días) desde el login, sin
 extenderse. El access token (JWT HS256) vence a los `JWT_EXPIRES_IN` (15 minutos) y lleva solo
 `sub` y `sid`. El refresh token es opaco (64 bytes aleatorios; la base guarda su SHA-256) y rota en
-cada uso: el nuevo hereda el vencimiento de la sesión. Reusar uno ya rotado revoca la sesión entera.
+cada uso: el nuevo hereda el vencimiento de la sesión. Reusar uno ya rotado revoca la sesión entera,
+salvo en los 10 segundos siguientes a la rotación: ahí es otra pestaña que renovó a la vez con la
+misma cookie y solo recibe 401.
 
 La cookie `access_token` dura lo que le queda a la sesión, no lo que el JWT: el navegador la sigue
 enviando con el JWT vencido, así la API responde «La sesión expiró» y el logout encuentra la sesión
