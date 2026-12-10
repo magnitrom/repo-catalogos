@@ -195,6 +195,13 @@ Con una contraseña temporal pendiente de cambio solo responden `/auth/me`, `/au
   pasan a mayúsculas. Un error de negocio causado por un campo del cuerpo nombra ese campo en
   `details` (`DomainError` con `field`).
 - Fechas: UTC ISO 8601 `YYYY-MM-DDTHH:mm:ssZ` en entrada y salida.
+- Listados: un listado que puede crecer se pagina en la API y responde
+  `{ items, total, page, pageSize }`, con `page`, `pageSize` (20 por defecto, 100 como máximo),
+  `q`, `sort` y `order` (`ListQueryDto` y `PageDefaults` en `common/`). El campo de `sort` sale de un
+  enum del recurso y se traduce a la columna con una tabla fija: nunca se interpola texto del cliente
+  en SQL. Desempate por `id` en el mismo sentido; los textos de productos se ordenan con
+  `COLLATE "es-x-icu"`; `%`, `_` y `\` de la búsqueda se escapan (`escapeLike`), también en el
+  `contains` de Prisma. El catálogo de solo lectura (categorías, roles, permisos) no se pagina.
 - Un solo formato de error desde el filtro global:
   `{ statusCode, error, message, requestId, details? }`.
 
@@ -231,6 +238,8 @@ Con una contraseña temporal pendiente de cambio solo responden `/auth/me`, `/au
   `varchar(150)`, el largo de `users.username`.
 - `source_id`: el `Id` del CSV, informativo y no único (el CSV repite Ids). La idempotencia de la
   carga usa `upc_code` (decisión D-05).
+- Extensiones de PostgreSQL solo por migración: `unaccent` para buscar sin distinguir tildes
+  (`unaccent(lower(columna)) LIKE unaccent(lower($1)) ESCAPE '\'`, con parámetros enlazados).
 - El esquema cambia solo por migraciones (`prisma migrate`). Nunca `db push` en `main`.
 
 ### 4.5 Scripts de npm
