@@ -238,8 +238,9 @@ Con una contraseña temporal pendiente de cambio solo responden `/auth/me`, `/au
   `varchar(150)`, el largo de `users.username`.
 - `source_id`: el `Id` del CSV, informativo y no único (el CSV repite Ids). La idempotencia de la
   carga usa `upc_code` (decisión D-05).
-- Extensiones de PostgreSQL solo por migración: `unaccent` para buscar sin distinguir tildes
-  (`unaccent(lower(columna)) LIKE unaccent(lower($1)) ESCAPE '\'`, con parámetros enlazados).
+- Extensiones de PostgreSQL solo por migración: `unaccent` para buscar sin distinguir tildes, con
+  parámetros enlazados. El escape de `%`, `_` y `\` va en SQL después de `unaccent`
+  (`escapeLikeSql`), porque `unaccent` convierte `％` y `＿` en comodines.
 - El esquema cambia solo por migraciones (`prisma migrate`). Nunca `db push` en `main`.
 
 ### 4.5 Scripts de npm

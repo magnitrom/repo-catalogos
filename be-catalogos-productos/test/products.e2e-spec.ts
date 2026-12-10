@@ -141,6 +141,11 @@ describe('Productos (e2e)', () => {
       expect((await list(`?q=${q}`)).total).toBe(0);
     });
 
+    // unaccent convierte el ancho completo en `%`, `_` y `\`: el escape va después de normalizar.
+    it.each(['％', '＿', '＼'])('trata el comodín de ancho completo %p como literal', async (q) => {
+      expect((await list(`?q=${encodeURIComponent(q)}`)).total).toBe(0);
+    });
+
     it('una búsqueda de solo espacios no filtra', async () => {
       expect((await list('?q=%20%20')).total).toBe((await list()).total);
     });
@@ -172,12 +177,23 @@ describe('Productos (e2e)', () => {
       expect(desc.items[0]?.upcDescription).toBeNull();
     });
 
-    it('recorrer las páginas no repite ni pierde filas', async () => {
-      const q = '?sort=updatedDate&order=desc';
-      const pages = await Promise.all([1, 2, 3].map((n) => list(`${q}&pageSize=7&page=${n}`)));
-      const whole = await list(`${q}&pageSize=21`);
-      expect(pages.flatMap((p) => p.items.map((i) => i.id))).toEqual(whole.items.map((i) => i.id));
-    });
+    // categoryCode tiene 5 valores para más de 100 filas: casi todo es empate y lo decide el id.
+    it.each(['asc', 'desc'])(
+      'con empates en el orden (%s) desempata por id y recorrer las páginas no repite ni pierde filas',
+      async (order) => {
+        const q = `?sort=categoryCode&order=${order}`;
+        const pages = await Promise.all([1, 2, 3].map((n) => list(`${q}&pageSize=7&page=${n}`)));
+        const whole = await list(`${q}&pageSize=21`);
+        const ids = whole.items.map((i) => i.id);
+        expect(pages.flatMap((p) => p.items.map((i) => i.id))).toEqual(ids);
+        const sign = order === 'asc' ? 1 : -1;
+        whole.items.slice(1).forEach((item, i) => {
+          const prev = whole.items[i]!;
+          if (item.categoryCode === prev.categoryCode)
+            expect(sign * (item.id - prev.id)).toBeGreaterThan(0);
+        });
+      },
+    );
 
     it('una página fuera de rango responde vacía con el total real', async () => {
       const page = await list('?page=999');

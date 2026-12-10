@@ -3,7 +3,7 @@ import { offsetOf, type Page } from '../../common/domain/page';
 import { PrismaErrorCode, ProductSortField, SortOrder } from '../../common/enums';
 import { isPrismaError } from '../../common/infrastructure/prisma-errors';
 import { PrismaService } from '../../common/infrastructure/prisma.service';
-import { escapeLike } from '../../common/infrastructure/sql-like';
+import { escapeLikeSql } from '../../common/infrastructure/sql-like';
 import { Prisma } from '../../generated/prisma/client';
 import type {
   NewProduct,
@@ -78,7 +78,8 @@ interface ProductListRow {
 function whereOf({ search, categoryCode, subCategoryCode }: ProductListQuery): Prisma.Sql {
   const conditions: Prisma.Sql[] = [];
   if (search) {
-    const text = Prisma.sql`unaccent(lower(p.upc_description)) LIKE unaccent(lower(${`%${escapeLike(search.text)}%`})) ESCAPE '\\'`;
+    const pattern = escapeLikeSql(Prisma.sql`unaccent(lower(${search.text}))`);
+    const text = Prisma.sql`unaccent(lower(p.upc_description)) LIKE ('%' || ${pattern} || '%') ESCAPE '\\'`;
     conditions.push(
       search.upcDigits ? Prisma.sql`(${text} OR p.upc_code LIKE ${`%${search.upcDigits}%`})` : text,
     );
