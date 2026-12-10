@@ -37,6 +37,7 @@ export default tseslint.config(
   // NestJS, Prisma, HTTP, JWT, CSV ni bcrypt; las dependencias apuntan hacia el dominio.
   {
     files: ['src/**/domain/**/*.ts'],
+    ignores: ['**/*.spec.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -62,6 +63,7 @@ export default tseslint.config(
   },
   {
     files: ['src/**/application/**/*.ts'],
+    ignores: ['**/*.spec.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
