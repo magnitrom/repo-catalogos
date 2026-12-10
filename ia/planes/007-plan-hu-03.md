@@ -7,8 +7,8 @@
 - **Proyecto:** API
 - **Diseño:** `planes/006-diseno-hu-03.md` (aprobado). Se leen juntos.
 - **Objetivo:** login, refresh rotado con sesión absoluta, logout, `/auth/me`, cambio y
-  restablecimiento de contraseña con cambio obligatorio, RBAC desde la base y el transversal de
-  errores.
+  restablecimiento de contraseña con cambio obligatorio, RBAC desde la base, administración de
+  usuarios y roles, y el transversal de errores.
 - **Stack nuevo:** `@nestjs/jwt` 11.0.2, `@nestjs/throttler` 6.8.0, `@nestjs/swagger` 11.4.8,
   `cookie-parser` 1.4.7 y `@types/cookie-parser` 1.4.10. Son las últimas de la línea de Nest 11 que
   se publican en CommonJS (las 12 de jwt y swagger son solo ESM, el mismo problema que
@@ -33,9 +33,9 @@
 1. Tiempo de respuesta del login con usuario inexistente igual al de contraseña mala: se compara
    contra un hash ficticio → prueba en Tarea 2.
 2. Token firmado con otro secreto, con `alg: none` o basura → 401 «Inicia sesión para continuar» →
-   e2e en Tarea 4.
+   e2e en Tarea 3.
 3. Usuario borrado o con rol cambiado mientras su sesión vive → la petición siguiente refleja la
-   base (401 o permisos nuevos) → e2e en Tarea 4.
+   base (401 o permisos nuevos) → e2e en Tarea 3.
 4. Cookie de refresh enviada después del logout → 401 → prueba en Tarea 2.
 5. Usuario con mayúsculas o espacios (` Admin@Prueba.local`) → se normaliza a minúsculas sin
    espacios en login y restablecimiento → prueba en Tarea 2.
@@ -60,6 +60,7 @@
 | `src/auth/interfaces/http/*`                                      | Controlador, DTO, guards, decoradores, cookies                                                |
 | `src/auth/interfaces/cli/reset-password.main.ts`                  | `npm run user:reset-password -- <usuario>`                                                    |
 | `src/auth/auth.module.ts`                                         | Enlaza puertos y adaptadores                                                                  |
+| `src/users/{domain,application,infrastructure,interfaces/http}/*` | Administración de usuarios y roles                                                            |
 
 ## Tarea 1 · Transversal: formato de error, `requestId`, validación, CORS y OpenAPI
 
@@ -95,7 +96,8 @@ exige ese formato en `JWT_EXPIRES_IN` y `REFRESH_EXPIRES_IN`.
 
 ```ts
 // auth/domain
-interface UserView { id: number; username: string; role: Role; permissions: Permission[]; mustChangePassword: boolean }
+interface UserView { id: number; username: string; role: string; permissions: Permission[]; mustChangePassword: boolean }
+// role es string: Role queda como enum de roles del sistema; la Tarea 4 agrega roles personalizados
 interface Actor extends UserView { sessionId: string }
 interface UserRecord extends UserView { passwordHash: string }
 normalizeUsername(raw: string): string                 // trim + toLowerCase
@@ -157,7 +159,10 @@ bcrypt de una cadena aleatoria) antes de lanzar `InvalidCredentials`.
     `^[A-HJ-NP-Za-km-z2-9]{4}(-[A-HJ-NP-Za-km-z2-9]{4}){3}$`; inexistente → `UserNotFound`;
     `requestedBy` es el mismo usuario → `SelfResetNotAllowed`; sin `requestedBy` (consola) sí
     permite a cualquiera.
-- [ ] Migración `users_must_change_password` y `npm run db:generate`.
+- [ ] Migración `users_must_change_password_and_active` (`must_change_password` default false y
+      `active` default true) y `npm run db:generate`. `UserRecord` suma `active: boolean`; `Login`,
+      `RefreshSession` y `AuthenticateRequest` tratan a un inactivo como inexistente (pruebas: login
+      de inactivo → `InvalidCredentials`; refresh → `SessionExpired`; petición → `SessionRequired`).
 - [ ] Implementar dominio, puertos y casos de uso. Verde: `npx jest src/auth`, `npm run lint`.
 - [ ] Commit: `feat(auth): casos de uso de login, sesiones y contraseñas (HU-03)`.
 
@@ -200,13 +205,97 @@ agrega el usuario al final).
 - [ ] Verde: `npx jest`, `npm run test:e2e`, `npm run lint`, `npm run build`.
 - [ ] Commit: `feat(auth): endpoints, guards, cookies y consola de restablecimiento (HU-03)`.
 
-## Tarea 4 · Documentación
+## Tarea 4 · Administración de usuarios y roles (módulo `users`)
+
+**Consume:** Tarea 3 (guards, `@RequirePermission`, `@CurrentActor`), `generateTemporaryPassword`,
+`normalizeUsername`, `PasswordHasher`, `SessionRepository.revokeUserSessions`.
+
+**Produce:** `Permission` suma `UsersRead`, `UsersManage`, `RolesRead`, `RolesManage` (con
+descripción en `PERMISSION_DESCRIPTIONS`; admin las recibe).
+`Patterns.RoleCode = /^[a-z][a-z0-9-]{1,29}$/`. `ADMIN_ONLY_PERMISSIONS` en `rbac.constants`.
+Puertos `RoleRepository` y `UserAdminRepository`. Casos de uso:
+
+```ts
+class ListPermissions {
+  execute(): PermissionView[];
+} // { code, description }
+class ListRoles {
+  execute(): Promise<RoleView[]>;
+} // { code, name, permissions, system, userCount }
+class GetRole {
+  execute(code: string): Promise<RoleView>;
+}
+class CreateRole {
+  execute(input: { code: string; name: string; permissions: string[] }): Promise<RoleView>;
+}
+class UpdateRole {
+  execute(code: string, input: { name: string; permissions: string[] }): Promise<RoleView>;
+}
+class DeleteRole {
+  execute(code: string): Promise<void>;
+}
+class ListUsers {
+  execute(): Promise<ManagedUserView[]>;
+} // { id, username, role, active, mustChangePassword, createdAt }
+class GetUser {
+  execute(username: string): Promise<ManagedUserView>;
+}
+class CreateUser {
+  execute(input: {
+    username: string;
+    role: string;
+  }): Promise<{ user: ManagedUserView; temporaryPassword: string }>;
+}
+class UpdateUser {
+  execute(
+    actor: Actor,
+    username: string,
+    input: { role?: string; active?: boolean },
+  ): Promise<ManagedUserView>;
+}
+```
+
+`system` = el código está en `Role`. La comprobación de «último admin activo» y el cambio que la
+provoca van en la misma transacción del repositorio.
+
+- [ ] Pruebas unitarias (rojo), repositorios en memoria:
+  - `CreateRole`: código repetido → `RoleAlreadyExists`; permiso `products:fly` →
+    `UnknownPermission`; lista vacía → `UnknownPermission` (el DTO ya lo frena con 400).
+  - `CreateRole`/`UpdateRole` con `users:manage`, `roles:manage` o `users:reset-password` →
+    `AdminOnlyPermission`; `CreateRole` con código `admin` o `manager` → `RoleAlreadyExists`.
+  - `UpdateRole`/`DeleteRole` sobre `admin` o `manager` → `RoleProtected`; `DeleteRole` con usuarios
+    → `RoleInUse`; inexistente → `RoleNotFound`.
+  - `CreateUser`: normaliza el correo, rol inexistente → `RoleNotFound`, repetido →
+    `UserAlreadyExists`, guarda el hash de la temporal con `mustChangePassword: true` y la devuelve.
+  - `UpdateUser`: sobre uno mismo → `SelfModificationNotAllowed`; desactivar o cambiar de rol al
+    único admin activo → `LastActiveAdmin`; desactivar revoca todas sus sesiones; reactivar no toca
+    contraseña ni marca.
+- [ ] Migración de datos `admin_management_permissions`: inserta los cuatro permisos nuevos y los
+      asigna a `admin` si el rol existe (idempotente, `ON CONFLICT DO NOTHING`).
+- [ ] Carga inicial: `PrismaLoadRepository` da a `admin` todos los permisos siempre y a los demás
+      roles del sistema su matriz solo si la carga los crea. Verificación: quitar `catalog:read` a
+      `manager` en la base, repetir `db:load` → sigue sin él; `admin` tiene los 10 permisos. Volver
+      a dejar `manager` como estaba.
+- [ ] Endpoints de 5.12 en `UsersController` y `RolesController`; DTO con `class-validator`
+      (`IsEmail`, `Matches(Patterns.RoleCode)`, `ArrayNotEmpty`); OpenAPI.
+- [ ] e2e `test/users.e2e-spec.ts` con `e2e-users-admin@prueba.local`, `e2e-lector@prueba.local` y
+      el rol `e2e-lector` (`products:read`), todos borrados en `afterAll`: crear rol → 201; crear
+      usuario con ese rol → 201 con temporal; entra con la temporal, cambia la contraseña y `me`
+      muestra `permissions: ["products:read"]`; cambiar su rol a `manager` → su `me` siguiente
+      incluye `catalog:read`; desactivar → su `me` → 401 y su login → 401 «Usuario o contraseña
+      incorrectos»; eliminar `e2e-lector` con usuarios → 409; `manager` → 403 en `GET /users` y
+      `POST /roles`; el admin del test se desactiva a sí mismo → 400.
+- [ ] Verde: `npx jest`, `npm run test:e2e`, `npm run lint`, `npm run db:load` dos veces.
+- [ ] Commit: `feat(users): administración de usuarios y roles (HU-03)`.
+
+## Tarea 5 · Documentación
 
 - [ ] ADR-018, ADR-019 (índice marca ADR-003 «Reemplazada por ADR-019»), ADR-020; espejo de 019 y
       020 en `fe-catalogos-productos/docs/adr/`.
-- [ ] Contrato 1.1: cookie de access «Dura lo que la sesión (hasta 7 días); el token vence a los 15
-      minutos», logout revoca la sesión y es público, `change-password`, `mustChangePassword`, 403
-      de contraseña temporal, 429, 400 de uno mismo, header `x-request-id`.
+- [ ] Contrato 1.1: endpoints de usuarios, roles y permisos (5.12) con sus esquemas; cookie de
+      access «Dura lo que la sesión (hasta 7 días); el token vence a los 15 minutos», logout revoca
+      la sesión y es público, `change-password`, `mustChangePassword`, 403 de contraseña temporal,
+      429, 400 de uno mismo, header `x-request-id`.
 - [ ] Gobernanza 3, 4.3 y 4.6; `CONTEXT.md` (Sesión, Refresh token, Contraseña temporal); README
       (credenciales, auth con curl, `user:reset-password`, OpenAPI); CHANGELOG (corrige «8 horas»).
 - [ ] `ia/`: bitácora y decisiones nuevas, si las hubo durante la implementación.

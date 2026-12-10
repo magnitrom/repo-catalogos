@@ -3,7 +3,7 @@
 - **Fecha:** 2026-12-09
 - **Proyecto:** API (`be-catalogos-productos/`)
 - **Parte de:** `planes/004-diseno-backend.md`, sección 7. Este documento la detalla y la amplía.
-- **Estado:** Aprobado el 2026-12-09
+- **Estado:** Aprobado el 2026-12-09; ampliado con 5.12 (usuarios y roles) y revisado por agente
 
 ## 1. Intención
 
@@ -15,14 +15,14 @@ evaluador debe poder probar cada caso con curl.
 
 ## 2. Objetivos, no objetivos y anti-objetivos
 
-| Objetivos                                                                         | No objetivos                                        | Anti-objetivos (fracaso aunque funcione)                          |
-| --------------------------------------------------------------------------------- | --------------------------------------------------- | ----------------------------------------------------------------- |
-| Login, refresh con rotación, logout, `/auth/me`                                   | Alta, baja o edición de usuarios y roles por la API | Un token o una contraseña en el body de una escritura o en un log |
-| RBAC leído de la base en cada petición                                            | Recuperación de contraseña por correo               | Un endpoint protegido que responda sin sesión                     |
-| Restablecer contraseña por endpoint (admin) y por consola, con cambio obligatorio | Limpieza periódica de sesiones y refresh vencidos   | Distinguir «usuario no existe» de «contraseña mala»               |
-| `POST /auth/change-password`                                                      | Bloqueo de cuenta por intentos fallidos             | Una regla de negocio dentro de un guard o un controlador          |
-| Límite de intentos de login y refresh por IP                                      |                                                     | Romper las credenciales del enunciado al correr las pruebas       |
-| Formato único de error con `requestId` desde esta HU                              |                                                     |                                                                   |
+| Objetivos                                                                         | No objetivos                                      | Anti-objetivos (fracaso aunque funcione)                          |
+| --------------------------------------------------------------------------------- | ------------------------------------------------- | ----------------------------------------------------------------- |
+| Login, refresh con rotación, logout, `/auth/me`                                   | Borrado físico de usuarios                        | Un token o una contraseña en el body de una escritura o en un log |
+| RBAC leído de la base en cada petición                                            | Recuperación de contraseña por correo             | Un endpoint protegido que responda sin sesión                     |
+| Restablecer contraseña por endpoint (admin) y por consola, con cambio obligatorio | Limpieza periódica de sesiones y refresh vencidos | Distinguir «usuario no existe» de «contraseña mala»               |
+| `POST /auth/change-password`                                                      | Bloqueo de cuenta por intentos fallidos           | Una regla de negocio dentro de un guard o un controlador          |
+| Límite de intentos de login y refresh por IP                                      |                                                   | Romper las credenciales del enunciado al correr las pruebas       |
+| Formato único de error con `requestId` desde esta HU                              |                                                   |                                                                   |
 
 Cambios respecto al diseño 004: «Cambio obligatorio de contraseña» y «Límite de intentos de login»
 eran no objetivos; pasan a objetivos por decisión de la persona (opción B) y por propuesta aceptada.
@@ -202,9 +202,10 @@ Refresh inválido, vencido o reusado usa `SESSION_EXPIRED`. Los textos van a `co
 
 ### 5.11 Documentación que cambia
 
-- ADR-018 (RBAC en base, rol leído en cada petición), ADR-019 (access corto + refresh rotado con
-  sesiones; reemplaza a ADR-003, el índice lo marca), ADR-020 (restablecer por endpoint y consola
-  con cambio obligatorio). Espejo en `fe-catalogos-productos/docs/adr/` de 019 y 020.
+- ADR-018 (RBAC en base, rol leído en cada petición, roles administrables y usuarios desactivables),
+  ADR-019 (access corto + refresh rotado con sesiones; reemplaza a ADR-003, el índice lo marca),
+  ADR-020 (restablecer por endpoint y consola con cambio obligatorio). Espejo en
+  `fe-catalogos-productos/docs/adr/` de 019 y 020.
 - Contrato: logout revoca la sesión (no «el refresh token»), `change-password`, `mustChangePassword`
   en `User`, 403 de contraseña temporal, 429, 400 de uno mismo. Versión 1.1.
 - README de la API: credenciales, endpoints de auth con curl, filas nuevas en «Diferencias con el
@@ -213,6 +214,83 @@ Refresh inválido, vencido o reusado usa `SESSION_EXPIRED`. Los textos van a `co
 - `docs/GOVERNANCE.md` (llamada del constructor; la sección 8 ya está resuelta con los 16 ADR): 4.3
   logout sin token obligatorio y texto del 403; 4.6 `JWT_EXPIRES_IN=15m` y `REFRESH_EXPIRES_IN`;
   sección 3, puertos del módulo `auth`.
+
+### 5.12 Administración de usuarios y roles (ampliación pedida por la persona)
+
+Módulo hexagonal nuevo `users`, separado de `auth` (quién eres) porque administra cuentas. Usa la
+sesión y los permisos de `auth`; reutiliza la política y el generador de temporales de
+`auth/domain`.
+
+**Datos.** Nueva columna `users.active boolean not null default true` (en la misma migración que
+`must_change_password`). Los roles personalizados se guardan en `roles` como los del sistema; el
+código es la clave y no cambia después de crearlo (`^[a-z][a-z0-9-]{1,29}$`). Consecuencia en tipos:
+`Role` queda como `enum` de **roles del sistema** (`admin`, `manager`) y el rol de un usuario pasa a
+ser `string`.
+
+**Permisos nuevos** (solo admin): `users:read`, `users:manage`, `roles:read`, `roles:manage`. El
+catálogo de permisos sigue fijo en el código: cada endpoint exige uno concreto.
+
+| Método | Ruta               | Permiso        | Respuesta                                                             |
+| ------ | ------------------ | -------------- | --------------------------------------------------------------------- |
+| GET    | `/permissions`     | `roles:read`   | 200 `[{ code, description }]`                                         |
+| GET    | `/roles`           | `roles:read`   | 200 `[{ code, name, permissions, system, userCount }]`                |
+| GET    | `/roles/:code`     | `roles:read`   | 200 `Role`; 404                                                       |
+| POST   | `/roles`           | `roles:manage` | 201 `Role`; 409 código existente; 400 permiso desconocido             |
+| PUT    | `/roles/:code`     | `roles:manage` | 200 `Role` (nombre y permisos); 400 si es `admin`                     |
+| DELETE | `/roles/:code`     | `roles:manage` | 204; 400 si es `admin`; 409 si tiene usuarios                         |
+| GET    | `/users`           | `users:read`   | 200 `[{ id, username, role, active, mustChangePassword, createdAt }]` |
+| GET    | `/users/:username` | `users:read`   | 200; 404                                                              |
+| POST   | `/users`           | `users:manage` | 201 `{ user, temporaryPassword }`; 409 existente; 400 rol inexistente |
+| PATCH  | `/users/:username` | `users:manage` | 200 (`role` y/o `active`); 400 sobre uno mismo; 409 último admin      |
+
+Reglas:
+
+- **Crear usuario:** `username` es un correo (se normaliza a minúsculas sin espacios) y `role` un
+  código existente. La API genera la contraseña temporal con cambio obligatorio (5.1): quien crea la
+  cuenta no conoce la definitiva. La temporal se muestra una sola vez.
+- **Quitar el acceso es desactivar (decisión de la persona, opción A):** `active: false` revoca
+  todas sus sesiones. Un inactivo no puede entrar (login responde el mismo 401 único, sin revelar
+  que existe), su sesión deja de valer en la petición siguiente y su refresh responde 401.
+  `active: true` lo reactiva. No hay borrado físico: sus sesiones y su nombre en la auditoría de
+  productos siguen teniendo a quién referirse. Restablecer la contraseña de un inactivo está
+  permitido y no lo reactiva.
+- **Cambio de rol:** aplica en la petición siguiente sin cerrar sesión, porque los permisos se leen
+  de la base en cada petición.
+- **Protecciones:** los roles del sistema no se editan ni se eliminan y `admin` conserva siempre
+  todos los permisos; nadie se desactiva ni se cambia el rol a sí mismo; ninguna operación deja cero
+  usuarios activos con rol `admin` (409). Un rol con usuarios no se elimina (409). Un rol necesita
+  al menos un permiso.
+- **Carga inicial:** sigue sin pisar ediciones. El rol `admin` recibe siempre todos los permisos del
+  catálogo (así los permisos nuevos le llegan); los demás roles del sistema reciben su matriz solo
+  cuando la carga los crea, para no revertir lo que se haya editado por la API.
+
+Códigos de error nuevos: `ROLE_NOT_FOUND` (404), `ROLE_ALREADY_EXISTS` (409), `ROLE_PROTECTED`
+(400), `ROLE_IN_USE` (409), `UNKNOWN_PERMISSION` (400), `USER_ALREADY_EXISTS` (409),
+`SELF_MODIFICATION_NOT_ALLOWED` (400), `LAST_ACTIVE_ADMIN` (409), `ADMIN_ONLY_PERMISSION` (400).
+Textos en `common/messages`.
+
+Pruebas: unitarias de cada regla (protecciones, último admin, desactivar revoca, crear genera
+temporal); e2e con usuarios y un rol propios del test (`e2e-*`), borrados al final: crear rol y
+usuario, entrar con la temporal, cambiar de rol y ver el permiso nuevo en la petición siguiente,
+desactivar y recibir 401, manager → 403 en todo `users:*` y `roles:*`.
+
+**Permisos de administración exclusivos de `admin` (decisión de la persona, opción A):**
+`users:manage`, `roles:manage` y `users:reset-password` no se pueden asignar a otro rol. Crear o
+editar un rol con alguno de ellos → 400 `ADMIN_ONLY_PERMISSION` «Ese permiso es exclusivo del rol
+admin». Así ningún usuario que no sea admin puede crear admins, cambiar roles ni restablecer la
+contraseña de un admin. Con eso, la regla del último admin activo solo cubre la concurrencia de dos
+admins desactivándose a la vez (se resuelve en una transacción).
+
+Llamadas del constructor tras la revisión:
+
+- **Roles del sistema protegidos:** `admin` y `manager` (el `enum` `Role`) no se editan ni se
+  eliminan; `system: true` es el candado, no solo un dato. Así las credenciales del enunciado hacen
+  siempre lo que el enunciado dice. Un rol propio no puede usar esos códigos (409).
+- **Permisos nuevos en bases ya cargadas:** una migración de datos inserta los cuatro permisos y se
+  los da a `admin`. La carga, además, le da todos los del catálogo cuando corre. No hace falta
+  repetir `db:load` tras actualizar.
+- **`ROLE_IN_USE` y `userCount` cuentan también a los inactivos;** el rol de un inactivo se puede
+  cambiar para poder liberar un rol.
 
 ## 6. Queda a criterio del constructor
 

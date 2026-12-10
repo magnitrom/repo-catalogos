@@ -45,6 +45,7 @@ ia/
 | 2026-12-09 | HU-01 implementada: esquema y migraciones, política de importación, lectura del CSV, caso de uso de carga, `npm run db:load`, `/health`, ADR-017                                                  | `planes/005-plan-hu-01.md`                                                                                        |
 | 2026-12-09 | Literales del backend centralizados en `src/common/{enums,constants,messages}` y convención en la gobernanza                                                                                      | `be-catalogos-productos/docs/GOVERNANCE.md`                                                                       |
 | 2026-12-09 | Brainstorming de HU-03: contraseña temporal con cambio obligatorio, guards propios, cookie de access con vida de sesión, sesión absoluta de 7 días; revisión del diseño por un agente constructor | `planes/006-diseno-hu-03.md`                                                                                      |
+| 2026-12-09 | Plan de HU-03 y ampliación con administración de usuarios y roles (desactivar en vez de borrar, permisos de administración exclusivos de admin), revisada por un agente constructor               | `planes/006-diseno-hu-03.md`, `planes/007-plan-hu-03.md`                                                          |
 
 El repositorio contiene la API (`be-catalogos-productos/`, NestJS) y el Front
 (`fe-catalogos-productos/`, Next.js). Esta carpeta `ia/` es única y vive en la raíz; cada entrada
