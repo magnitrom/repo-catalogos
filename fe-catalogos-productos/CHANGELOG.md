@@ -12,8 +12,21 @@ Todos los cambios notables del Front se documentan aquí. El formato sigue
   (`docs/GOVERNANCE.md`, `AGENTS.md`).
 - Registro de decisiones de arquitectura con 9 ADR sobre las diferencias con el enunciado
   (`docs/adr/`).
+- Línea gráfica y mock de pantallas aprobados (`docs/design/mockups.html`).
+- ADR-018: listado de usuarios para el administrador (`GET /users`, permiso `users:read`).
+- Pantalla de inicio de sesión con validación por campo, mostrar u ocultar la contraseña y aviso de
+  sesión vencida (HU-03).
+- Marco de la aplicación: barra lateral contraíble, encabezado con buscador y menú de usuario con
+  rol y cierre de sesión, barra inferior en móvil (HU-03).
+- Pantalla de usuarios: roles, permisos y restablecimiento de contraseña con la temporal mostrada
+  una sola vez (HU-03, ADR-018).
+- Datos de maquetación en `lib/api` con la firma y los errores del contrato, hasta que la API
+  exponga sus endpoints.
 
 ### Cambiado
+
+- Estilos con Tailwind CSS 4 sobre los tokens de la línea gráfica en lugar de CSS Modules (D-07).
+- Estructura en diseño atómico con grupos de rutas `(auth)` y `(app)` (D-08).
 
 ### Corregido
 
@@ -22,8 +35,8 @@ Todos los cambios notables del Front se documentan aquí. El formato sigue
 - El inicio de sesión envía las credenciales en el cuerpo de la petición, no en la URL (HU-03).
 - El Front no conoce ni envía el secreto que firma los tokens (HU-03).
 - Al vencer la sesión, se vuelve al inicio de sesión con un aviso (HU-03).
-- El token no se guarda en el navegador de forma legible; solo rol y nombre para la interfaz
-  (HU-03).
+- El navegador no guarda el token, el rol ni los permisos: la sesión se reconstruye con
+  `GET /auth/me` y vive en memoria (HU-03, D-09).
 - El token nunca va dentro de los datos del producto (HU-02).
 - Eliminar pide confirmación y usa el método DELETE; no hay enlaces que borren (HU-02).
 - No se versiona ningún archivo `.env`; se parte de `.env.example` (README).
