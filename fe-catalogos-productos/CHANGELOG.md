@@ -58,8 +58,10 @@ Todos los cambios notables del Front se documentan aquí. El formato sigue
 
 ### Corregido
 
-- El contenido ya no se angosta mientras se ve el spinner: se reserva el canal de la barra de
-  desplazamiento y la tabla de productos ya no abre una barra horizontal.
+- El contenido ya no se angosta al cambiar de pantalla ni mientras se ve el spinner: la barra de
+  desplazamiento vertical está siempre presente (`overflow-y: scroll`; `scrollbar-gutter` no
+  reservaba el canal en las pantallas cortas) y la tabla de productos ya no abre una barra
+  horizontal.
 - El spinner ya no se abre durante la transición entre pantallas, donde quedaba tapado por el
   esqueleto y el velo caía de golpe al terminar. Si al acabar la transición sigue habiendo
   trabajo, aparece tras el retardo de siempre.

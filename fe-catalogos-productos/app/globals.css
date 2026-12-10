@@ -133,10 +133,12 @@
   html {
     -webkit-text-size-adjust: 100%;
     /*
-     * Reserva el canal de la barra de desplazamiento: al cargar, el skeleton (corto) da paso al
-     * contenido (largo) y la barra aparecería a mitad del spinner, angostando la página 15 px.
+     * Barra de desplazamiento siempre presente: entre una pantalla corta (o su skeleton) y una
+     * larga, la barra aparecía y desaparecía y toda la página se angostaba 15 px. Medido en Edge,
+     * `scrollbar-gutter: stable` en el html no reserva el canal cuando la página no desborda; solo
+     * `overflow-y: scroll` lo mantiene en todas.
      */
-    scrollbar-gutter: stable;
+    overflow-y: scroll;
   }
   body {
     background: var(--color-paper);
