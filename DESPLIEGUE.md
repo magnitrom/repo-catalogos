@@ -232,8 +232,12 @@ Los valores de ejemplo son los correctos para local:
 ```dotenv
 NEXT_PUBLIC_API_URL=http://localhost:3000
 NEXT_PUBLIC_CATALOG_SOURCE=api
+NEXT_PUBLIC_IMPORTS_SOURCE=mock
 PORT=3001
 ```
+
+Este archivo se prepara **antes** de arrancar el Front (paso 5.2): Next lee las `NEXT_PUBLIC_` al
+iniciar.
 
 `NEXT_PUBLIC_CATALOG_SOURCE` decide de dónde salen catálogo y productos:
 
@@ -242,6 +246,13 @@ PORT=3001
   esos endpoints.
 
 El catálogo dice arriba cuál de las dos está en uso («Datos de la base» o «Datos de maquetación»).
+
+`NEXT_PUBLIC_IMPORTS_SOURCE` hace lo mismo con la carga masiva:
+
+- `mock` (el valor por defecto): las cargas se simulan en el navegador y se pierden al recargar.
+- `api`: usa `/imports` (contrato 1.4). Requiere una API que ya tenga la carga masiva; si
+  `GET /imports` con sesión de admin responde 404, esa API todavía no la tiene.
+
 Inicio de sesión, usuarios y roles van siempre contra la API real.
 
 ### 5.2 Instalar y arrancar

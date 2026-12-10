@@ -11,8 +11,8 @@ su base migrada y cargada (ver su README).
 ## Cómo levantarlo
 
 ```bash
+cp .env.example .env # antes de arrancar: Next lee las variables al iniciar
 npm install
-cp .env.example .env
 npm run dev          # http://localhost:3001
 ```
 
@@ -20,12 +20,17 @@ Abrir `http://localhost:3001`: sin sesión lleva al inicio de sesión.
 
 ## Variables
 
-| Variable                     | Valor por defecto       | Para qué                                                  |
-| ---------------------------- | ----------------------- | --------------------------------------------------------- |
-| `NEXT_PUBLIC_API_URL`        | `http://localhost:3000` | URL de la API.                                            |
-| `NEXT_PUBLIC_CATALOG_SOURCE` | `mock`                  | `api` cuando la API publique `/categories` y `/products`; |
-|                              |                         | `mock` usa los datos de maquetación (D-10).               |
-| `PORT`                       | `3001`                  | Puerto del Front.                                         |
+Se configuran en `.env` (copia de `.env.example`) **antes** de `npm run dev`. Las `NEXT_PUBLIC_`
+se leen al arrancar y quedan fijas al compilar: si se cambia una, hay que reiniciar `npm run dev`
+o volver a ejecutar `npm run build`.
+
+| Variable                     | Valor en `.env.example` | Para qué                                                                         |
+| ---------------------------- | ----------------------- | -------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_API_URL`        | `http://localhost:3000` | URL de la API.                                                                   |
+| `NEXT_PUBLIC_CATALOG_SOURCE` | `api`                   | Catálogo y productos desde la base; `mock` usa los datos de maquetación (D-10).  |
+| `NEXT_PUBLIC_IMPORTS_SOURCE` | `mock`                  | Carga masiva simulada en el navegador; `api` con una API que publique `/imports` |
+|                              |                         | (contrato 1.4).                                                                  |
+| `PORT`                       | `3001`                  | Puerto del Front.                                                                |
 
 Autenticación, usuarios y roles siempre van contra la API.
 
