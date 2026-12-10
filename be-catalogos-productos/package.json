@@ -17,7 +17,8 @@
     "postinstall": "prisma generate",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
-    "db:migrate:dev": "prisma migrate dev"
+    "db:migrate:dev": "prisma migrate dev",
+    "db:load": "nest start --entryFile load/interfaces/cli/load.main"
   },
   "dependencies": {
     "@nestjs/common": "11.2.12",
