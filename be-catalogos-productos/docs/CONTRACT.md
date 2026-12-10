@@ -4,7 +4,10 @@ Para el equipo de Front. Describe lo que la API expone y cómo se usa desde el n
 API esté en ejecución, el contrato vivo está en `http://localhost:3000/docs` (OpenAPI); ante
 diferencia, manda OpenAPI y este archivo se corrige.
 
-Versión 1.0 · 2026-12-09 · Estado: acordado, pendiente de implementación.
+Versión 1.1 · 2026-12-09 · Estado: acordado, pendiente de implementación.
+
+Cambios en 1.1: `GET /users` y el permiso `users:read` para el listado de usuarios del
+administrador ([ADR-018](adr/ADR-018-listado-de-usuarios.md)).
 
 ## 1. Generalidades
 
@@ -52,6 +55,7 @@ la interfaz. Un 403 siempre se muestra.
 | `products:update`      | Sí    |         |
 | `products:delete`      | Sí    |         |
 | `catalog:read`         | Sí    | Sí      |
+| `users:read`           | Sí    |         |
 | `users:reset-password` | Sí    |         |
 
 ## 4. Errores
@@ -90,6 +94,7 @@ sesión para continuar», «La sesión expiró. Inicia sesión de nuevo».
 | POST   | `/auth/logout`                            | sesión                 | 204                 |
 | GET    | `/auth/me`                                | sesión                 | 200 `User`          |
 | POST   | `/auth/users/:username/reset-password`    | `users:reset-password` | 200 `TempPassword`  |
+| GET    | `/users`                                  | `users:read`           | 200 `UserSummary[]` |
 | GET    | `/categories`                             | `catalog:read`         | 200 `Category[]`    |
 | GET    | `/categories/:categoryCode/subcategories` | `catalog:read`         | 200 `SubCategory[]` |
 | GET    | `/products`                               | `products:read`        | 200 `Product[]`     |
@@ -125,6 +130,7 @@ Ambos campos obligatorios (400 si falta uno). Respuesta 200 con `Set-Cookie` de 
       "products:update",
       "products:delete",
       "catalog:read",
+      "users:read",
       "users:reset-password"
     ]
   }
@@ -146,6 +152,28 @@ existe. Responde una sola vez:
 
 ```json
 { "username": "manager@prueba.local", "temporaryPassword": "x7Gq-2mLp-9ZtR-4kHw" }
+```
+
+**GET /users** · solo con `users:read`. Lista ordenada por `username`; nunca incluye el hash de
+la contraseña ni datos de sesión. Sin paginación.
+
+```json
+[
+  {
+    "id": 1,
+    "username": "admin@prueba.local",
+    "role": "admin",
+    "permissions": ["products:read", "products:create", "…"],
+    "createdAt": "2026-12-09T18:02:00Z"
+  },
+  {
+    "id": 2,
+    "username": "manager@prueba.local",
+    "role": "manager",
+    "permissions": ["products:read", "catalog:read"],
+    "createdAt": "2026-12-09T18:02:00Z"
+  }
+]
 ```
 
 ### 5.2 Catálogo (solo lectura)
@@ -239,6 +267,7 @@ type Permission =
   | 'products:update'
   | 'products:delete'
   | 'catalog:read'
+  | 'users:read'
   | 'users:reset-password';
 
 interface User {
@@ -250,6 +279,13 @@ interface User {
 interface Session {
   accessToken: string;
   user: User;
+}
+interface UserSummary {
+  id: number;
+  username: string;
+  role: Role;
+  permissions: Permission[];
+  createdAt: string; // ISO UTC
 }
 interface TempPassword {
   username: string;
