@@ -16,6 +16,7 @@ export const DOMAIN_ERROR_STATUS: Readonly<Record<DomainErrorCode, HttpStatus>> 
   [DomainErrorCode.PasswordReused]: HttpStatus.BAD_REQUEST,
   [DomainErrorCode.SelfResetNotAllowed]: HttpStatus.BAD_REQUEST,
   [DomainErrorCode.RoleNotFound]: HttpStatus.NOT_FOUND,
+  [DomainErrorCode.UnknownRole]: HttpStatus.BAD_REQUEST,
   [DomainErrorCode.RoleAlreadyExists]: HttpStatus.CONFLICT,
   [DomainErrorCode.RoleProtected]: HttpStatus.BAD_REQUEST,
   [DomainErrorCode.RoleInUse]: HttpStatus.CONFLICT,

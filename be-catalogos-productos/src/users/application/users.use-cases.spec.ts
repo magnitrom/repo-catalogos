@@ -5,7 +5,7 @@ import type { Actor } from '../../auth/domain/user';
 import { Permission, Role } from '../../common/enums';
 import {
   LastActiveAdminError,
-  RoleNotFoundError,
+  UnknownRoleError,
   SelfModificationNotAllowedError,
   UserAlreadyExistsError,
 } from '../domain/users.errors';
@@ -84,11 +84,11 @@ describe('CreateUser', () => {
     expect(users.passwordHashOf('nuevo@prueba.local')).toBe(`hash:${temporaryPassword}`);
   });
 
-  it('un rol inexistente es RoleNotFound y un correo repetido UserAlreadyExists', async () => {
+  it('un rol inexistente es UnknownRole (400) y un correo repetido UserAlreadyExists', async () => {
     const { createUser } = setup();
     await expect(
       createUser.execute({ username: 'x@prueba.local', role: 'nadie' }),
-    ).rejects.toBeInstanceOf(RoleNotFoundError);
+    ).rejects.toBeInstanceOf(UnknownRoleError);
     await expect(
       createUser.execute({ username: 'MANAGER@prueba.local', role: Role.Manager }),
     ).rejects.toBeInstanceOf(UserAlreadyExistsError);
@@ -142,13 +142,13 @@ describe('UpdateUser', () => {
     expect(sessions.revokedUsers).toEqual([]);
   });
 
-  it('un usuario o un rol inexistente es 404', async () => {
+  it('un usuario inexistente es 404 y un rol inexistente UnknownRole', async () => {
     const { updateUser, actor } = setup();
     await expect(
       updateUser.execute(actor, 'nadie@x.local', { active: false }),
     ).rejects.toBeInstanceOf(UserNotFoundError);
     await expect(
       updateUser.execute(actor, 'manager@prueba.local', { role: 'nadie' }),
-    ).rejects.toBeInstanceOf(RoleNotFoundError);
+    ).rejects.toBeInstanceOf(UnknownRoleError);
   });
 });

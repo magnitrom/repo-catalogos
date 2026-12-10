@@ -4,7 +4,7 @@ import type { Actor } from '../../auth/domain/user';
 import { normalizeUsername } from '../../auth/domain/username';
 import type { Clock } from '../../common/application/clock.port';
 import type { ManagedUserView, UserChange } from '../domain/managed-user';
-import { RoleNotFoundError, SelfModificationNotAllowedError } from '../domain/users.errors';
+import { UnknownRoleError, SelfModificationNotAllowedError } from '../domain/users.errors';
 import type { RoleRepository } from './role-repository.port';
 import type { UserAdminRepository } from './user-admin-repository.port';
 
@@ -26,7 +26,7 @@ export class UpdateUser {
     if (!user) throw new UserNotFoundError();
     if (user.id === actor.id) throw new SelfModificationNotAllowedError();
     if (change.role !== undefined && !(await this.roles.findByCode(change.role))) {
-      throw new RoleNotFoundError();
+      throw new UnknownRoleError();
     }
 
     const updated = await this.users.update(user.id, change);

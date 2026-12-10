@@ -13,6 +13,7 @@ export enum DomainErrorCode {
   PasswordReused = 'PASSWORD_REUSED',
   SelfResetNotAllowed = 'SELF_RESET_NOT_ALLOWED',
   RoleNotFound = 'ROLE_NOT_FOUND',
+  UnknownRole = 'UNKNOWN_ROLE',
   RoleAlreadyExists = 'ROLE_ALREADY_EXISTS',
   RoleProtected = 'ROLE_PROTECTED',
   RoleInUse = 'ROLE_IN_USE',

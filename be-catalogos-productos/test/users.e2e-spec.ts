@@ -141,7 +141,7 @@ describe('Usuarios y roles (e2e)', () => {
       [400, M[E.RoleProtected]],
       [409, M[E.RoleInUse]],
       [409, M[E.UserAlreadyExists]],
-      [404, M[E.RoleNotFound]],
+      [400, M[E.UnknownRole]],
       [400, ERROR_MESSAGES.validationFailed],
     ]);
   });

@@ -8,7 +8,7 @@ import type { UserAdminRepository } from '../application/user-admin-repository.p
 import type { ManagedUserView, UserChange } from '../domain/managed-user';
 import {
   LastActiveAdminError,
-  RoleNotFoundError,
+  UnknownRoleError,
   UserAlreadyExistsError,
 } from '../domain/users.errors';
 
@@ -69,7 +69,7 @@ export class PrismaUserAdminRepository implements UserAdminRepository {
       );
     } catch (error) {
       if (isPrismaError(error, PrismaErrorCode.UniqueViolation)) throw new UserAlreadyExistsError();
-      if (isPrismaError(error, PrismaErrorCode.RecordNotFound)) throw new RoleNotFoundError();
+      if (isPrismaError(error, PrismaErrorCode.RecordNotFound)) throw new UnknownRoleError();
       throw error;
     }
   }
@@ -94,7 +94,7 @@ export class PrismaUserAdminRepository implements UserAdminRepository {
           select: MANAGED_USER,
         })
         .catch((error: unknown) => {
-          if (isPrismaError(error, PrismaErrorCode.RecordNotFound)) throw new RoleNotFoundError();
+          if (isPrismaError(error, PrismaErrorCode.RecordNotFound)) throw new UnknownRoleError();
           throw error;
         });
       if ((await tx.user.count({ where: ACTIVE_ADMIN })) === 0) throw new LastActiveAdminError();

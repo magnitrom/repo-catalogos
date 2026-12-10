@@ -19,6 +19,8 @@ function usersError<C extends UsersErrorCode>(code: C) {
 }
 
 export class RoleNotFoundError extends usersError(DomainErrorCode.RoleNotFound) {}
+/** Rol del cuerpo de la petición que no existe: 400, la ruta sí existe. */
+export class UnknownRoleError extends usersError(DomainErrorCode.UnknownRole) {}
 export class RoleAlreadyExistsError extends usersError(DomainErrorCode.RoleAlreadyExists) {}
 export class RoleProtectedError extends usersError(DomainErrorCode.RoleProtected) {}
 export class RoleInUseError extends usersError(DomainErrorCode.RoleInUse) {}

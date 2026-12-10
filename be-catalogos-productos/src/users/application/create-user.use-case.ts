@@ -3,7 +3,7 @@ import { generateTemporaryPassword } from '../../auth/domain/temporary-password'
 import { normalizeUsername } from '../../auth/domain/username';
 import type { RandomSource } from '../../common/application/random-source.port';
 import type { ManagedUserView } from '../domain/managed-user';
-import { RoleNotFoundError, UserAlreadyExistsError } from '../domain/users.errors';
+import { UnknownRoleError, UserAlreadyExistsError } from '../domain/users.errors';
 import type { RoleRepository } from './role-repository.port';
 import type { UserAdminRepository } from './user-admin-repository.port';
 
@@ -24,7 +24,7 @@ export class CreateUser {
     role: string;
   }): Promise<{ user: ManagedUserView; temporaryPassword: string }> {
     const username = normalizeUsername(input.username);
-    if (!(await this.roles.findByCode(input.role))) throw new RoleNotFoundError();
+    if (!(await this.roles.findByCode(input.role))) throw new UnknownRoleError();
     if (await this.users.findByUsername(username)) throw new UserAlreadyExistsError();
 
     const temporaryPassword = generateTemporaryPassword((max) => this.random.int(max));
