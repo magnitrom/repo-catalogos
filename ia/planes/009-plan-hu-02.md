@@ -15,8 +15,10 @@
 
 - Gobernanza 4.2: sin literales sueltos (enums, constantes y textos en `src/common`). `domain/` y
   `application/` sin NestJS, Prisma ni HTTP (ESLint lo aplica).
-- `upcCode`: exactamente 12 dígitos tras quitar espacios; nunca se rellena ni se corrige (ADR-013).
-  **Fijo desde el alta** (ADR-021): en PUT/PATCH solo se acepta igual al actual.
+- `upcCode` es **texto, no número** (ADR-013): exactamente 12 dígitos tras quitar espacios, con los
+  ceros a la izquierda conservados (`010433218194`). Nunca se rellena ni se corrige; un número JSON
+  se rechaza (400) porque perdería el cero inicial. **Fijo desde el alta** (ADR-021): en PUT/PATCH
+  solo se acepta igual al actual.
 - Códigos de categoría y subcategoría en mayúsculas tras quitar espacios, en el cuerpo y en la ruta.
 - `upcDescription`: hasta 200 caracteres; vacía o solo espacios → `null`.
 - Auditoría del servidor (ADR-014): alta `dateAdded = updatedDate = Clock.now()`,
