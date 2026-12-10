@@ -274,7 +274,7 @@ Logger de NestJS. Sin librerías de logging adicionales (KISS).
   error. Es el enlace entre lo que ve el cliente y lo que ve soporte (ADR-008).
 - Nunca contraseñas, tokens, cookies ni cuerpos de login en logs.
 - La carga deja su detalle en `reports/load-<fecha>.json` (ADR-016).
-- `/health` (HU-E2) responde `{ status, api, database }` y es el healthcheck del compose.
+- `/health` (HU-E2) responde `{ status, api, database }`. La API no va en el compose (decisión D-08).
 
 ## 8. Seguridad
 
@@ -349,21 +349,22 @@ lista en «Diferencias con el enunciado» del README. Análisis previo en
   README. Un ADR no se edita; se agrega otro que lo reemplaza.
 - Decisión técnica de alcance local: fila en esta tabla con su motivo.
 
-| ID   | Decisión                                                                             |
-| ---- | ------------------------------------------------------------------------------------ |
-| D-01 | ORM: Prisma. Migraciones declarativas y cliente tipado; descartado TypeORM.          |
-| D-02 | Hexagonal en `products`, `auth` y `load` (tienen reglas). `catalog` y `health` son   |
-|      | servicios simples: no tienen reglas y la arquitectura completa costaría más de lo    |
-|      | que ahorra.                                                                          |
-| D-03 | Identificadores en inglés (NestJS, Prisma y el contrato ya lo son). Commits,         |
-|      | documentación y mensajes al usuario en español (el PDF y el evaluador).              |
-| D-04 | `id` de producto: entero autoincremental. El PDF usa `/products/:id` y «un Id que no |
-|      | existe → 404»; un UUID no aporta y complica las pruebas a mano.                      |
-| D-05 | Idempotencia de la carga por `upc_code`; `source_id` solo informativo (el CSV repite |
-|      | el Id 2 y el Id 50).                                                                 |
-| D-06 | Listado sin paginar (ver sección 6).                                                 |
-| D-07 | Comandos de consola (`db:load`, `user:reset-password`) como `interfaces/cli/` dentro |
-|      | del módulo dueño, invocando el mismo caso de uso que usaría un controlador.          |
+| ID   | Decisión                                                                                  |
+| ---- | ----------------------------------------------------------------------------------------- |
+| D-01 | ORM: Prisma. Migraciones declarativas y cliente tipado; descartado TypeORM.               |
+| D-02 | Hexagonal en `products`, `auth` y `load` (tienen reglas). `catalog` y `health` son        |
+|      | servicios simples: no tienen reglas y la arquitectura completa costaría más de lo         |
+|      | que ahorra.                                                                               |
+| D-03 | Identificadores en inglés (NestJS, Prisma y el contrato ya lo son). Commits,              |
+|      | documentación y mensajes al usuario en español (el PDF y el evaluador).                   |
+| D-04 | `id` de producto: entero autoincremental. El PDF usa `/products/:id` y «un Id que no      |
+|      | existe → 404»; un UUID no aporta y complica las pruebas a mano.                           |
+| D-05 | Idempotencia de la carga por `upc_code`; `source_id` solo informativo (el CSV repite      |
+|      | el Id 2 y el Id 50).                                                                      |
+| D-06 | Listado sin paginar (ver sección 6).                                                      |
+| D-08 | La API corre fuera del compose con `npm run start:dev`; el compose queda como se recibió. |
+| D-07 | Comandos de consola (`db:load`, `user:reset-password`) como `interfaces/cli/` dentro      |
+|      | del módulo dueño, invocando el mismo caso de uso que usaría un controlador.               |
 
 ## 11. Ramas, commits y entrega
 
