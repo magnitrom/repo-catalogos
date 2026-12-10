@@ -137,7 +137,7 @@ describe('Productos (e2e)', () => {
     ['falta upcCode', { categoryCode: 'BEB', subCategoryCode: 'BEB-AGU' }, 'upcCode'],
     ['UPC de 11 dígitos', { ...valid, upcCode: '09999900001' }, 'upcCode'],
     ['UPC con letras', { ...valid, upcCode: '09999900000A' }, 'upcCode'],
-    ['UPC numérico, que perdería el cero', { ...valid, upcCode: 99990000001 }, 'upcCode'],
+    ['UPC numérico de 12 dígitos', { ...valid, upcCode: 731135748917 }, 'upcCode'],
     ['falta categoryCode', { upcCode: upc(3), subCategoryCode: 'BEB-AGU' }, 'categoryCode'],
     [
       'descripción de 201 caracteres',

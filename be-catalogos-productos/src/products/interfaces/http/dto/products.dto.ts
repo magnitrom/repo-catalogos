@@ -21,7 +21,9 @@ const UPC_DOC = {
   example: '010433218194',
   description: 'Texto de 12 dígitos con los ceros a la izquierda; no se modifica después del alta',
 };
+/** `string | null` emite `Object` como tipo de diseño: OpenAPI necesita el tipo explícito. */
 const DESCRIPTION_DOC = {
+  type: String,
   example: 'Agua mineral 600 ml',
   nullable: true,
   description: 'Vacía o solo espacios se guarda como null',
