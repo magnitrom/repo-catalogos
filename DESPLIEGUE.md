@@ -79,10 +79,12 @@ POSTGRES_DB=productos_upc
 POSTGRES_USER=prueba
 POSTGRES_PASSWORD=prueba123
 POSTGRES_PORT=5432
+API_PORT=3000
 ```
 
-Si en el paso 1.2 el puerto 5432 estaba ocupado, cambiar la última línea por un puerto libre, por
-ejemplo `POSTGRES_PORT=5434`. Ese mismo número se usa después en la API (paso 4.1).
+`API_PORT` solo se usa si la API corre en un contenedor (paso 4.7). Si en el paso 1.2 el puerto 5432
+estaba ocupado, cambiar la última línea por un puerto libre, por ejemplo `POSTGRES_PORT=5434`. Ese
+mismo número se usa después en la API (paso 4.1).
 
 ### 3.2 Levantar el contenedor
 
@@ -202,6 +204,20 @@ curl.exe -s http://localhost:3000/health
 La respuesta tiene que ser `{"status":"ok","api":"ok","database":"ok"}`. La documentación
 interactiva queda en http://localhost:3000/docs.
 
+### 4.7 Alternativa: la API en un contenedor
+
+En lugar de los pasos 4.2 a 4.5, con el `.env` de la API ya copiado (paso 4.1), desde la raíz:
+
+```bash
+docker compose --profile api up -d --build    # aplica las migraciones al arrancar
+docker compose ps                             # "api" tiene que aparecer como (healthy)
+docker compose exec api npm run db:load:prod  # carga inicial dentro del contenedor
+```
+
+Del `.env` de la API toma `JWT_SECRET`, `CORS_ORIGIN` y el resto; la conexión a la base la fija el
+compose, así que aquí no hace falta tocar `DATABASE_URL`. El puerto publicado es `API_PORT` (paso
+3.1). La comprobación es la misma del paso 4.6.
+
 ## 5. Front
 
 ### 5.1 Variables
@@ -221,9 +237,7 @@ PORT=3001
 
 `NEXT_PUBLIC_CATALOG_SOURCE` decide de dónde salen catálogo y productos:
 
-- `api`: de la base, a través de `/categories` y `/products`. Requiere una API con HU-02 o
-  posterior. Para comprobarlo, `GET /categories` con sesión iniciada debe responder la lista con
-  `productCount`; si responde 404, esa API todavía no los tiene.
+- `api` (el valor por defecto): de la base, a través de `/categories` y `/products`.
 - `mock`: datos de maquetación con la misma forma del contrato. Sirve para trabajar el Front sin
   esos endpoints.
 
@@ -255,8 +269,8 @@ sitios distintos y la cookie de sesión no viajaría (ver la sección 9).
 
 Recorrido sugerido:
 
-1. Entrar como administrador. Se llega al **Catálogo**: categorías, subcategorías y productos en
-   columnas.
+1. Entrar como administrador. Se llega al **Catálogo**: arriba dice «Datos de la base»; se abre la
+   primera categoría con sus subcategorías como pestañas y sus productos.
 2. **Productos**:
    - buscar por descripción o UPC;
    - ordenar por una columna y pasar de página;
@@ -365,7 +379,7 @@ Muestra una contraseña temporal. Al entrar con ella, el Front pide elegir una n
 | Error de CORS en la consola del navegador                                                 | `CORS_ORIGIN` de la API no coincide con la dirección del Front                    | Tiene que ser exactamente `http://localhost:3001`. Reiniciar la API después de cambiarlo.                                                  |
 | El Front no ve la API («No se pudo conectar»)                                             | La API está detenida o `NEXT_PUBLIC_API_URL` apunta a otro lado                   | Comprobar `/health` (4.6). Si se cambió la variable, reiniciar `npm run dev`.                                                              |
 | Cambié una variable del Front y no tomó efecto                                            | Next lee las `NEXT_PUBLIC_` al arrancar (y al compilar, en modo producción)       | Reiniciar `npm run dev`, o `npm run build` en modo producción.                                                                             |
-| Catálogo y productos no cambian al editar en la base                                      | Usan datos de maquetación (`NEXT_PUBLIC_CATALOG_SOURCE=mock`)                     | Poner `api` y volver a arrancar el Front (o compilar, en modo producción). La API tiene que incluir HU-02.                                 |
+| Catálogo y productos no cambian al editar en la base                                      | Usan datos de maquetación (`NEXT_PUBLIC_CATALOG_SOURCE=mock`)                     | Poner `api` y volver a arrancar el Front (o compilar, en modo producción).                                                                 |
 
 Para cambiar el puerto del Front, hay que tocar tres cosas: arrancarlo con `npx next dev -p 3002`,
 porque el script fija el 3001; poner `CORS_ORIGIN=http://localhost:3002` en la API; y reiniciar la
