@@ -2,7 +2,7 @@ import { FixedClock, SequenceRandom, fakeHasher } from '../../auth/application/a
 import { UserNotFoundError } from '../../auth/domain/auth.errors';
 import { meetsPasswordPolicy } from '../../auth/domain/password-policy';
 import type { Actor } from '../../auth/domain/user';
-import { Permission, Role } from '../../common/enums';
+import { Permission, Role, SortOrder, UserSortField } from '../../common/enums';
 import {
   LastActiveAdminError,
   UnknownRoleError,
@@ -52,9 +52,11 @@ function setup() {
 
 describe('ListUsers y GetUser', () => {
   it('lista sin contraseñas y busca con el correo normalizado', async () => {
-    const { listUsers, getUser } = setup();
-    const all = await listUsers.execute();
-    expect(all[0]).toEqual({
+    const { listUsers, getUser, users } = setup();
+    const page = { page: 1, pageSize: 20, sort: UserSortField.Username, order: SortOrder.Desc };
+    const all = await listUsers.execute({ q: 'admin', role: 'admin', active: true, page });
+    expect(users.lastListQuery).toEqual({ q: 'admin', role: 'admin', active: true, page });
+    expect(all.items[0]).toEqual({
       id: 1,
       username: 'admin@prueba.local',
       role: Role.Admin,
