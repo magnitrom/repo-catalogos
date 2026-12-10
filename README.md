@@ -84,8 +84,10 @@ curl -i -X POST http://localhost:3000/auth/login \
 
 ## Estado
 
-En construcción. Los pasos 2 a 4 se activan a medida que se completan las historias HU-01 a HU-04;
-el CHANGELOG de cada proyecto indica qué está disponible.
+- **API:** HU-01 a HU-04 completas: carga inicial con reporte, productos y catálogo, autenticación
+  con sesiones y permisos por rol, manager de solo consulta. Los listados se buscan, filtran,
+  ordenan y paginan en la API (contrato 1.3 en `be-catalogos-productos/docs/CONTRACT.md`).
+- **Front:** en integración con la API; su CHANGELOG indica qué pantallas están disponibles.
 
 ## Reiniciar desde cero
 
