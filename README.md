@@ -11,6 +11,7 @@ catálogo de productos desde un CSV y permiten consultarlo y administrarlo con d
 | `docker-compose.yml`      | PostgreSQL 16 (y Adminer opcional), tal como se recibió                              |
 | `ia/`                     | Uso de inteligencia artificial: prompts, planes y decisiones. [README](ia/README.md) |
 | `CONTEXT.md`              | Glosario: UPC, categoría, subcategoría, carga inicial, roles, auditoría              |
+| `DESPLIEGUE.md`           | Levantar todo en local paso a paso, con problemas frecuentes                         |
 
 Reglas de trabajo en `docs/GOVERNANCE.md` de cada proyecto. Diferencias respecto al enunciado, con
 su justificación y cómo probarlas, en `docs/adr/` y en la tabla «Diferencias con el enunciado» del
