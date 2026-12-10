@@ -1,6 +1,6 @@
 # ADR-014 · Auditoría fijada por el servidor
 
-**Fecha:** 2026-12-09 · **Estado:** Aceptada · **Proyectos:** Ambos · **HU:** HU-02
+**Fecha:** 2026-12-09 · **Estado:** Reemplazada por ADR-022 · **Proyectos:** Ambos · **HU:** HU-02
 
 ## Enunciado
 

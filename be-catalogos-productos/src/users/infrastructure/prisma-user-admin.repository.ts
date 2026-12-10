@@ -1,10 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaErrorCode, Role } from '../../common/enums';
+import { offsetOf, type Page } from '../../common/domain/page';
+import { PrismaErrorCode, Role, SortOrder, UserSortField } from '../../common/enums';
 import { toIsoUtc } from '../../common/domain/iso-date';
 import { isPrismaError } from '../../common/infrastructure/prisma-errors';
 import { PrismaService } from '../../common/infrastructure/prisma.service';
+import { escapeLike } from '../../common/infrastructure/sql-like';
 import type { Prisma } from '../../generated/prisma/client';
-import type { UserAdminRepository } from '../application/user-admin-repository.port';
+import type { UserAdminRepository, UserListQuery } from '../application/user-admin-repository.port';
 import type { ManagedUserView, UserChange } from '../domain/managed-user';
 import {
   LastActiveAdminError,
@@ -34,15 +36,43 @@ function toView(user: ManagedUserRow): ManagedUserView {
   };
 }
 
+/** Orden de Prisma de cada campo ordenable; el texto del cliente solo elige una clave. */
+const SORT_BY: Readonly<
+  Record<UserSortField, (order: SortOrder) => Prisma.UserOrderByWithRelationInput>
+> = {
+  [UserSortField.Id]: (order) => ({ id: order }),
+  [UserSortField.Username]: (order) => ({ username: order }),
+  [UserSortField.Role]: (order) => ({ role: { code: order } }),
+  [UserSortField.Active]: (order) => ({ active: order }),
+  [UserSortField.CreatedAt]: (order) => ({ createdAt: order }),
+};
+
 const ACTIVE_ADMIN = { active: true, role: { code: Role.Admin } } satisfies Prisma.UserWhereInput;
 
 @Injectable()
 export class PrismaUserAdminRepository implements UserAdminRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async list(): Promise<ManagedUserView[]> {
-    const users = await this.prisma.user.findMany({ select: MANAGED_USER, orderBy: { id: 'asc' } });
-    return users.map(toView);
+  async list(query: UserListQuery): Promise<Page<ManagedUserView>> {
+    const q = query.q?.trim();
+    const where: Prisma.UserWhereInput = {
+      // `contains` de Prisma no escapa `%` ni `_`; `\` es el escape por defecto de LIKE.
+      ...(q && { username: { contains: escapeLike(q), mode: 'insensitive' } }),
+      ...(query.role && { role: { code: query.role } }),
+      ...(query.active !== undefined && { active: query.active }),
+    };
+    const { page, pageSize, sort, order } = query.page;
+    const [total, users] = await this.prisma.$transaction([
+      this.prisma.user.count({ where }),
+      this.prisma.user.findMany({
+        where,
+        select: MANAGED_USER,
+        orderBy: [SORT_BY[sort](order), { id: order }],
+        skip: offsetOf(query.page),
+        take: pageSize,
+      }),
+    ]);
+    return { items: users.map(toView), total, page, pageSize };
   }
 
   async findByUsername(username: string): Promise<ManagedUserView | null> {

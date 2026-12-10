@@ -1,10 +1,11 @@
+import type { Page } from '../../common/domain/page';
 import type { ManagedUserView } from '../domain/managed-user';
-import type { UserAdminRepository } from './user-admin-repository.port';
+import type { UserAdminRepository, UserListQuery } from './user-admin-repository.port';
 
 export class ListUsers {
   constructor(private readonly users: UserAdminRepository) {}
 
-  execute(): Promise<ManagedUserView[]> {
-    return this.users.list();
+  execute(query: UserListQuery): Promise<Page<ManagedUserView>> {
+    return this.users.list(query);
   }
 }

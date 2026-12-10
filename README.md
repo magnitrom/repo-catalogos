@@ -8,7 +8,7 @@ catálogo de productos desde un CSV y permiten consultarlo y administrarlo con d
 | `be-catalogos-productos/` | API (NestJS, Prisma). [README](be-catalogos-productos/README.md)                     |
 | `fe-catalogos-productos/` | Front (Next.js, App Router). [README](fe-catalogos-productos/README.md)              |
 | `data/productos.csv`      | Datos de la carga inicial, tal como se recibieron                                    |
-| `docker-compose.yml`      | PostgreSQL 16 (y Adminer opcional), tal como se recibió                              |
+| `docker-compose.yml`      | PostgreSQL 16 tal como se recibió; API (perfil `api`) y Adminer opcionales           |
 | `ia/`                     | Uso de inteligencia artificial: prompts, planes y decisiones. [README](ia/README.md) |
 | `CONTEXT.md`              | Glosario: UPC, categoría, subcategoría, carga inicial, roles, auditoría              |
 | `DESPLIEGUE.md`           | Levantar todo en local paso a paso, con problemas frecuentes                         |
@@ -50,6 +50,17 @@ npm run db:migrate
 npm run start:dev            # http://localhost:3000 · OpenAPI en http://localhost:3000/docs
 ```
 
+**Alternativa en contenedor:** en lugar de `npm install` y `start:dev`, con el `.env` de la API ya
+copiado, desde la raíz:
+
+```bash
+docker compose --profile api up -d --build   # migra al arrancar; /health es su healthcheck
+docker compose ps                            # "api" (healthy)
+docker compose exec api npm run db:load:prod # reemplaza el paso 3
+```
+
+`API_PORT` en el `.env` de la raíz cambia el puerto publicado (3000 por defecto).
+
 ### 3. Carga inicial
 
 ```bash
@@ -85,8 +96,10 @@ curl -i -X POST http://localhost:3000/auth/login \
 
 ## Estado
 
-En construcción. Los pasos 2 a 4 se activan a medida que se completan las historias HU-01 a HU-04;
-el CHANGELOG de cada proyecto indica qué está disponible.
+- **API:** HU-01 a HU-04 completas: carga inicial con reporte, productos y catálogo, autenticación
+  con sesiones y permisos por rol, manager de solo consulta. Los listados se buscan, filtran,
+  ordenan y paginan en la API (contrato 1.3 en `be-catalogos-productos/docs/CONTRACT.md`).
+- **Front:** en integración con la API; su CHANGELOG indica qué pantallas están disponibles.
 
 ## Reiniciar desde cero
 

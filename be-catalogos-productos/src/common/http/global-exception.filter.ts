@@ -16,7 +16,8 @@ import type { RequestWithId } from './request-id.middleware';
 import { ValidationFailedException } from './validation-failed.exception';
 
 /**
- * Formato único de error (contrato, sección 4; ADR-008). Errores de negocio → su estado y mensaje;
+ * Formato único de error (contrato, sección 4; ADR-008). Errores de negocio → su estado y mensaje
+ * (y `details` si nombran un campo);
  * validación → 400 con `details`; excepciones del framework → mensaje en español por estado; lo
  * demás → 500 genérico con el detalle solo en el log, salvo `EXPOSE_ERROR_DETAILS`.
  */
@@ -36,7 +37,10 @@ export class GlobalExceptionFilter implements ExceptionFilter {
 
   private toBody(exception: unknown, requestId: string): ErrorBody {
     if (exception instanceof DomainError) {
-      return base(DOMAIN_ERROR_STATUS[exception.code], exception.message, requestId);
+      const body = base(DOMAIN_ERROR_STATUS[exception.code], exception.message, requestId);
+      return exception.field
+        ? { ...body, details: [{ field: exception.field, message: exception.message }] }
+        : body;
     }
     if (exception instanceof ValidationFailedException) {
       return {

@@ -167,7 +167,7 @@ cada átomo.
 - Foco del teclado: anillo de un solo color separado del control (`focus-visible`); tinta sobre
   fondos claros y amarillo sobre la barra lateral.
 - Formularios: `react-hook-form` con resolver Zod. Errores debajo de cada campo; botón deshabilitado
-  mientras guarda. La auditoría se muestra de solo lectura y no se envía (ADR-014).
+  mientras guarda. La auditoría se muestra de solo lectura y no se envía (ADR-022).
 - Fechas: se muestran en formato legible (`dd/mm/yyyy HH:mm UTC`) y se envían en UTC ISO 8601
   `YYYY-MM-DDTHH:mm:ssZ`. Campos JSON en camelCase, como el contrato.
 - Variables de entorno: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_CATALOG_SOURCE` (`api` o `mock`) y
@@ -268,7 +268,7 @@ Análisis previo en
 | 5   | Token en el body en escrituras            | Nunca; el navegador envía la cookie                     | 005 |
 | 10  | Eliminar con GET desde un enlace          | Botón → confirmación → `DELETE` por `core/products`     | 010 |
 | 11  | `.env` commiteado                         | Solo `.env.example`; `cp .env.example .env`             | 011 |
-| 14  | Auditoría enviada por el Front            | Solo lectura en pantalla; no se envía                   | 014 |
+| 14  | Auditoría enviada por el Front            | Solo lectura en pantalla; no se envía                   | 022 |
 | 15  | Unicidad verificada con el listado        | Se muestra el 409 de la API bajo `upcCode`              | 015 |
 
 ## 9. Dependencias

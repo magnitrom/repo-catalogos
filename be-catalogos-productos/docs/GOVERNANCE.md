@@ -175,7 +175,7 @@ concreto, no un rol (ADR-018). `admin` tiene todos; `manager`, `products:read` y
 | POST, PATCH       | `/users`, `/users/:username`              | `users:manage`               | 018      |
 | GET               | `/products`, `/products/:id`              | `products:read`              |          |
 | POST              | `/products`                               | `products:create`            |          |
-| PUT / PATCH       | `/products/:id`                           | `products:update`            |          |
+| PUT / PATCH       | `/products/:id`                           | `products:update`; UPC fijo  | 021      |
 | DELETE            | `/products/:id`                           | `products:delete`            | 010      |
 | GET               | `/categories`                             | `catalog:read`               |          |
 | GET               | `/categories/:categoryCode/subcategories` | `catalog:read`               |          |
@@ -189,21 +189,35 @@ Con una contraseña temporal pendiente de cambio solo responden `/auth/me`, `/au
   body ni en la URL (ADR-004, ADR-005).
 - Campos JSON en camelCase: `id`, `upcDescription`, `upcCode`, `categoryCode`, `subCategoryCode`,
   `dateAdded`, `updatedDate`, `addedBy`, `modifiedBy`. `upcCode` es texto de 12 dígitos (ADR-013).
-  La auditoría es de solo lectura: la fija el servidor (ADR-014).
+  La auditoría es de solo lectura: la fija el servidor y enviarla es 400 (ADR-022). El UPC no se edita después del
+  alta (ADR-021).
+- Entrada: se quitan los espacios alrededor de los textos y los códigos de categoría y subcategoría
+  pasan a mayúsculas. Un error de negocio causado por un campo del cuerpo nombra ese campo en
+  `details` (`DomainError` con `field`).
 - Fechas: UTC ISO 8601 `YYYY-MM-DDTHH:mm:ssZ` en entrada y salida.
+- Listados: un listado que puede crecer se pagina en la API y responde
+  `{ items, total, page, pageSize }`, con `page`, `pageSize` (20 por defecto, 100 como máximo),
+  `q`, `sort` y `order` (`ListQueryDto` y `PageDefaults` en `common/`). El campo de `sort` sale de un
+  enum del recurso y se traduce a la columna con una tabla fija: nunca se interpola texto del cliente
+  en SQL. Desempate por `id` en el mismo sentido; los textos de productos se ordenan con
+  `COLLATE "es-x-icu"`; `%`, `_` y `\` de la búsqueda se escapan (`escapeLike`), también en el
+  `contains` de Prisma. El catálogo de solo lectura (categorías, roles, permisos) no se pagina.
 - Un solo formato de error desde el filtro global:
   `{ statusCode, error, message, requestId, details? }`.
 
 | Código | Cuándo                                             | `message` dice                         |
 | ------ | -------------------------------------------------- | -------------------------------------- |
-| 400    | Campo obligatorio ausente o inválido               | Qué campo y qué formato se espera      |
+| 400    | Campo obligatorio ausente o inválido; categoría o  | Qué campo y qué formato se espera;     |
+|        | subcategoría inexistente o ajena en el cuerpo; UPC | `details` nombra el campo              |
+|        | distinto al actual al editar; `:id` inválido       |                                        |
 | 401    | Sin token, token inválido o vencido, login fallido | Un solo mensaje para login (ADR-007);  |
 |        |                                                    | «La sesión expiró…» si venció          |
 | 403    | Sin el permiso, o contraseña temporal pendiente    | «No tienes permiso para esta acción» o |
 |        |                                                    | «Debes cambiar tu contraseña…»         |
-| 404    | Producto, categoría, subcategoría, usuario o rol   | Qué no existe                          |
-| 409    | `upcCode` duplicado; usuario o rol existente; rol  | «El código UPC ya existe» (ADR-015);   |
-|        | con usuarios; último admin activo                  | el motivo en los demás                 |
+| 404    | Producto, categoría, usuario o rol de la ruta      | Qué no existe                          |
+| 409    | `upcCode` duplicado (solo en el alta); usuario o   | «El código UPC ya existe» (ADR-015);   |
+|        | rol existente; rol con usuarios; último admin      | el motivo en los demás                 |
+|        | activo                                             |                                        |
 | 429    | Más de 5 intentos por minuto en login o refresh    | «Demasiados intentos…»                 |
 | 500    | Error inesperado                                   | Genérico; detalle en log por           |
 |        |                                                    | `requestId` (ADR-008)                  |
@@ -220,9 +234,13 @@ Con una contraseña temporal pendiente de cambio solo responden `/auth/me`, `/au
 - `users.password_hash`, nunca `password` (ADR-006). `users.must_change_password` (ADR-020) y
   `users.active`: quitar el acceso es desactivar, no borrar (ADR-018).
 - Sesiones en `sessions` y `refresh_tokens`; del refresh solo se guarda su SHA-256 (ADR-019).
-- Auditoría en `timestamptz` UTC: `date_added`, `updated_date`, `added_by`, `modified_by`.
+- Auditoría en `timestamptz` UTC: `date_added`, `updated_date`; `added_by` y `modified_by` en
+  `varchar(150)`, el largo de `users.username`.
 - `source_id`: el `Id` del CSV, informativo y no único (el CSV repite Ids). La idempotencia de la
   carga usa `upc_code` (decisión D-05).
+- Extensiones de PostgreSQL solo por migración: `unaccent` para buscar sin distinguir tildes, con
+  parámetros enlazados. El escape de `%`, `_` y `\` va en SQL después de `unaccent`
+  (`escapeLikeSql`), porque `unaccent` convierte `％` y `＿` en comodines.
 - El esquema cambia solo por migraciones (`prisma migrate`). Nunca `db push` en `main`.
 
 ### 4.5 Scripts de npm
@@ -238,6 +256,7 @@ Con una contraseña temporal pendiente de cambio solo responden `/auth/me`, `/au
 | `test:e2e`            | Pruebas e2e con supertest contra la BD de desarrollo    |
 | `db:migrate`          | Aplica migraciones pendientes                           |
 | `db:load`             | Ejecuta la carga inicial y muestra el resumen (ADR-012) |
+| `db:load:prod`        | La misma carga desde `dist/` (contenedor de la API)     |
 | `user:reset-password` | Restablece la contraseña de un usuario (ADR-020)        |
 
 ### 4.6 Configuración
@@ -295,8 +314,8 @@ Sin meta de cobertura porcentual.
 
 - Índices en `upc_code` y en todas las foráneas.
 - Carga en lote, en una transacción, con upsert por `upc_code`.
-- Listado completo sin paginar: el catálogo tiene ~100 productos y el PDF pide «todos los
-  productos». Si el volumen crece, paginar y registrarlo (decisión D-06).
+- Listados paginados en la API (20 por página, hasta 100; diseño 010): todos los productos se
+  recorren por páginas con el `total`; búsqueda y orden en la base (decisión D-06).
 - Sin N+1: el listado trae categoría y subcategoría con un `include` o un `join`.
 
 ## 7. Observabilidad
@@ -314,7 +333,8 @@ Logger de NestJS. Sin librerías de logging adicionales (KISS).
   error. Es el enlace entre lo que ve el cliente y lo que ve soporte (ADR-008).
 - Nunca contraseñas, tokens, cookies ni cuerpos de login en logs.
 - La carga deja su detalle en `reports/load-<fecha>.json` (ADR-016).
-- `/health` (HU-E2) responde `{ status, api, database }`. La API no va en el compose (decisión D-08).
+- `/health` (HU-E2) responde `{ status, api, database }` y es el healthcheck de la API en el compose
+  (perfil `api`, decisión D-08).
 
 ## 8. Seguridad
 
@@ -356,9 +376,13 @@ lista en «Diferencias con el enunciado» del README. Análisis previo en
 | 11  | `.env` commiteado                        | Solo `.env.example`; `cp .env.example .env`      | 011 |
 | 12  | `POST /load` sin token                   | Sin endpoint; `npm run db:load`                  | 012 |
 | 13  | `UpcCode` numérico                       | `varchar(12)` con restricción de 12 dígitos      | 013 |
-| 14  | Auditoría enviada por el Front           | La fija el servidor; lo enviado se ignora        | 014 |
+| 14  | Auditoría enviada por el Front           | La fija el servidor; enviarla es 400             | 022 |
 | 15  | Unicidad verificada en el Front          | Restricción única y 409 en la API                | 015 |
 | 16  | Cargar todas las filas tal como vienen   | Cuarentena con normalización, resumen y reporte  | 016 |
+| 17  | Editar todos los campos del producto     | El UPC queda fijo desde el alta                  | 021 |
+
+El punto 17 surgió en la revisión del diseño de HU-02: editar el UPC de un producto del CSV haría que
+el siguiente `db:load` lo duplicara.
 
 ## 9. Dependencias
 
@@ -401,8 +425,9 @@ lista en «Diferencias con el enunciado» del README. Análisis previo en
 |      | existe → 404»; un UUID no aporta y complica las pruebas a mano.                             |
 | D-05 | Idempotencia de la carga por `upc_code`; `source_id` solo informativo (el CSV repite        |
 |      | el Id 2 y el Id 50).                                                                        |
-| D-06 | Listado sin paginar (ver sección 6).                                                        |
-| D-08 | La API corre fuera del compose con `npm run start:dev`; el compose queda como se recibió.   |
+| D-06 | Listados paginados con búsqueda y orden en la API (sección 6, diseño 010).                  |
+| D-08 | La API corre con `npm run start:dev` o en el compose con el perfil `api` (`/health` como    |
+|      | healthcheck); sin el perfil, el compose levanta solo la base, como se recibió.              |
 | D-07 | Comandos de consola (`db:load`, `user:reset-password`) como `interfaces/cli/` dentro        |
 |      | del módulo dueño, invocando el mismo caso de uso que usaría un controlador.                 |
 

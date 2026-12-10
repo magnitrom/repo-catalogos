@@ -9,7 +9,8 @@ import {
   UserAlreadyExistsError,
 } from '../domain/users.errors';
 import type { RoleRecord, RoleRepository } from './role-repository.port';
-import type { UserAdminRepository } from './user-admin-repository.port';
+import type { Page } from '../../common/domain/page';
+import type { UserAdminRepository, UserListQuery } from './user-admin-repository.port';
 
 /** Dobles en memoria para los casos de uso de `users`. No se compilan a `dist`. */
 
@@ -84,8 +85,14 @@ export class InMemoryRoleRepository implements RoleRepository {
 export class InMemoryUserAdminRepository implements UserAdminRepository {
   constructor(private readonly dir: InMemoryDirectory) {}
 
-  list(): Promise<ManagedUserView[]> {
-    return Promise.resolve(this.dir.users.map(view));
+  /** Última consulta del listado: el filtrado real lo prueba la e2e contra la base. */
+  lastListQuery?: UserListQuery;
+
+  list(query: UserListQuery): Promise<Page<ManagedUserView>> {
+    this.lastListQuery = query;
+    const items = this.dir.users.map(view);
+    const { page, pageSize } = query.page;
+    return Promise.resolve({ items, total: items.length, page, pageSize });
   }
   findByUsername(username: string): Promise<ManagedUserView | null> {
     const user = this.dir.users.find((u) => u.username === username);

@@ -12,6 +12,7 @@ describe('Usuarios y roles (e2e)', () => {
   const ADMIN = { username: 'e2e-users-admin@prueba.local', password: 'E2e-Admin1' };
   const MANAGER = { username: 'e2e-users-manager@prueba.local', password: 'E2e-Manager1' };
   const LECTOR = 'e2e-lector@prueba.local';
+  const INACTIVE = 'e2e-users-inactivo@prueba.local';
   const ROLE = 'e2e-lector';
   const NEW_PASSWORD = 'Lector-2026';
   let app: INestApplication<App>;
@@ -32,8 +33,15 @@ describe('Usuarios y roles (e2e)', () => {
       request(app.getHttpServer()).patch(url).set('Cookie', session).send(body),
     delete: (url: string) => request(app.getHttpServer()).delete(url).set('Cookie', session),
   });
+  const usersOf = (res: request.Response) =>
+    res.body as {
+      items: { id: number; username: string; role: string; active: boolean }[];
+      total: number;
+      page: number;
+      pageSize: number;
+    };
   const cleanUp = async () => {
-    await deleteTestUsers(app, [ADMIN.username, MANAGER.username, LECTOR]);
+    await deleteTestUsers(app, [ADMIN.username, MANAGER.username, LECTOR, INACTIVE]);
     await app.get(PrismaService).role.deleteMany({ where: { code: ROLE } });
   };
 
@@ -44,6 +52,7 @@ describe('Usuarios y roles (e2e)', () => {
     await cleanUp();
     await createTestUser(app, ADMIN.username, ADMIN.password, Role.Admin);
     await createTestUser(app, MANAGER.username, MANAGER.password, Role.Manager);
+    await createTestUser(app, INACTIVE, 'E2e-Inactivo1', Role.Manager, { active: false });
     admin = await access(ADMIN.username, ADMIN.password);
   });
 
@@ -171,7 +180,87 @@ describe('Usuarios y roles (e2e)', () => {
     const res = await as(admin).patch(`/users/${ADMIN.username}`, { active: false });
     expect([res.status, errorOf(res).message]).toEqual([400, M[E.SelfModificationNotAllowed]]);
     await as(admin).get(`/users/nadie-e2e@prueba.local`).expect(404);
-    const all = await as(admin).get('/users').expect(200);
-    expect((all.body as { username: string }[]).map((u) => u.username)).toContain(ADMIN.username);
+    const all = await as(admin).get('/users?pageSize=100').expect(200);
+    expect(usersOf(all).items.map((u) => u.username)).toContain(ADMIN.username);
+  });
+
+  describe('Entrada robusta', () => {
+    it.each([
+      ['GET', '/users?q=%00', undefined, 'q'],
+      ['GET', '/users/a%00b', undefined, 'username'],
+      [
+        'POST',
+        '/roles',
+        { code: 'e2e-nul', name: 'x', permissions: ['products:read', 'x\u0000'] },
+        'permissions.1',
+      ],
+    ])(
+      'rechaza el carácter nulo con 400 en el campo, no 500 (%s %s)',
+      async (method, url, body, field) => {
+        const res =
+          method === 'GET'
+            ? await as(admin).get(url).expect(400)
+            : await as(admin).post(url, body).expect(400);
+        expect(errorOf(res).details?.map((d) => d.field)).toEqual([field]);
+      },
+    );
+  });
+
+  describe('Listado', () => {
+    const list = async (query = '') => usersOf(await as(admin).get(`/users${query}`).expect(200));
+
+    it('responde el sobre con la primera página ordenada por id', async () => {
+      const page = await list();
+      expect(page).toMatchObject({ page: 1, pageSize: 20 });
+      expect(page.total).toBeGreaterThanOrEqual(3);
+      const ids = page.items.map((u) => u.id);
+      expect(ids).toEqual([...ids].sort((a, b) => a - b));
+    });
+
+    it('busca por usuario sin distinguir mayúsculas', async () => {
+      const page = await list('?q=E2E-USERS&pageSize=100');
+      expect(page.items.map((u) => u.username)).toEqual(
+        expect.arrayContaining([ADMIN.username, MANAGER.username, INACTIVE]),
+      );
+      for (const u of page.items) expect(u.username).toContain('e2e-users');
+    });
+
+    it('un parámetro vacío se trata como ausente', async () => {
+      const blank = await list('?page=&pageSize=&q=&sort=&order=&role=&active=%20');
+      expect(blank).toMatchObject({ total: (await list()).total, page: 1, pageSize: 20 });
+    });
+
+    it.each(['_', '%25', '%5C'])('trata %p como texto literal', async (q) => {
+      expect((await list(`?q=${q}`)).total).toBe(0);
+    });
+
+    it('filtra por rol normalizado y por estado', async () => {
+      const managers = await list('?role=%20MANAGER%20&pageSize=100');
+      expect(managers.total).toBeGreaterThan(0);
+      for (const u of managers.items) expect(u.role).toBe(Role.Manager);
+      const inactive = await list('?active=false&pageSize=100');
+      expect(inactive.items.map((u) => u.username)).toContain(INACTIVE);
+      for (const u of inactive.items) expect(u.active).toBe(false);
+      for (const u of (await list('?active=true&pageSize=100')).items) expect(u.active).toBe(true);
+    });
+
+    it('ordena por usuario en ambos sentidos', async () => {
+      const asc = (await list('?sort=username&pageSize=100')).items.map((u) => u.username);
+      expect(asc).toEqual([...asc].sort());
+      const desc = (await list('?sort=username&order=desc&pageSize=100')).items.map(
+        (u) => u.username,
+      );
+      expect(desc).toEqual([...asc].reverse());
+    });
+
+    it.each([
+      ['active=si', 'active'],
+      ['sort=password', 'sort'],
+      ['pageSize=101', 'pageSize'],
+      ['role=a&role=b', 'role'],
+    ])('rechaza %p con 400 en ese parámetro', async (query, field) => {
+      const res = await as(admin).get(`/users?${query}`).expect(400);
+      expect(errorOf(res).details?.map((d) => d.field)).toContain(field);
+    });
   });
 });

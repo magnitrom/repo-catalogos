@@ -14,10 +14,16 @@ export enum Route {
   RoleByCode = 'roles/:code',
   Users = 'users',
   UserByUsername = 'users/:username',
+  Products = 'products',
+  ProductById = 'products/:id',
+  Categories = 'categories',
+  SubCategories = 'categories/:categoryCode/subcategories',
 }
 
-/** Parámetros de ruta (`:username`, `:code`). */
+/** Parámetros de ruta (`:username`, `:code`, `:id`, `:categoryCode`). */
 export enum RouteParam {
   Username = 'username',
   Code = 'code',
+  Id = 'id',
+  CategoryCode = 'categoryCode',
 }
