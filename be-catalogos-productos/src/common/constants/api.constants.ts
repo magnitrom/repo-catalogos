@@ -1,5 +1,5 @@
 /** Versión del contrato publicado en `docs/CONTRACT.md` y en OpenAPI. */
-export const API_VERSION = '1.3';
+export const API_VERSION = '1.4';
 
 /** Paginado de los listados (diseño 010, 4.2). */
 export const PageDefaults = {
@@ -11,6 +11,9 @@ export const PageDefaults = {
 } as const;
 
 /** Carácter que PostgreSQL no admite en `text`: la API lo rechaza con 400 antes de validar. */
+/** Tipo de contenido de `POST /imports`. */
+export const MULTIPART_FORM_DATA = 'multipart/form-data';
+
 export const NULL_CHAR = '\u0000';
 
 /**

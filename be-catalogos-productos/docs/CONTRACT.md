@@ -4,8 +4,14 @@ Para el equipo de Front. Describe lo que la API expone y cómo se usa desde el n
 API esté en ejecución, el contrato vivo está en `http://localhost:3000/docs` (OpenAPI); ante
 diferencia, manda OpenAPI y este archivo se corrige.
 
-Versión 1.3 · 2026-12-09 · Estado: autenticación, usuarios y roles (HU-03), catálogo y productos
-(HU-02) implementados; búsqueda, filtros, orden y paginado en los listados.
+Versión 1.4 · 2026-12-10 · Estado: autenticación, usuarios y roles (HU-03), catálogo y productos
+(HU-02) implementados; búsqueda, filtros, orden y paginado en los listados; carga masiva por la web.
+
+Cambios desde 1.3: carga masiva por la web en `/imports` (5.7, SOL-002, ADR-023) con los permisos
+`imports:create` e `imports:read`, exclusivos de admin. Diferencias con SOL-002: 409 si ya hay una
+carga en proceso; un archivo que no es UTF-8 es 400 al subirlo (no una carga `failed`); las cargas
+de consola figuran con `uploadedBy: "consola"`; `usersInserted` son los usuarios de prueba que
+siembra la carga (casi siempre `[]`), no usuarios de auditoría.
 
 Cambios desde 1.2: `GET /products` y `GET /users` responden un sobre `Page<T>` en lugar de un
 arreglo y aceptan búsqueda, filtros, orden y paginado (5.6); `GET /categories` y
@@ -84,10 +90,13 @@ la interfaz. Un 403 siempre se muestra.
 | `users:manage`         | Sí    |         |
 | `roles:read`           | Sí    |         |
 | `roles:manage`         | Sí    |         |
+| `imports:read`         | Sí    |         |
+| `imports:create`       | Sí    |         |
 
 `admin` y `manager` son roles del sistema: no se editan ni se eliminan, y `admin` tiene siempre todos
 los permisos. Se pueden crear roles propios (5.5) con cualquier permiso salvo `users:manage`,
-`roles:manage` y `users:reset-password`, que son exclusivos de `admin`. El rol de un usuario es el
+`roles:manage`, `users:reset-password`, `imports:read` e `imports:create`, que son exclusivos de
+`admin`. El rol de un usuario es el
 código de su rol (texto), no solo `admin` o `manager`.
 
 ## 4. Errores
@@ -168,9 +177,16 @@ debe marcar.
 | PUT    | `/products/:id`                           | `products:update`      | 200 `Product`           |
 | PATCH  | `/products/:id`                           | `products:update`      | 200 `Product`           |
 | DELETE | `/products/:id`                           | `products:delete`      | 204                     |
+| POST   | `/imports` (multipart)                    | `imports:create`       | 202 `ImportBatch`       |
+| GET    | `/imports`                                | `imports:read`         | 200 `Page<ImportBatch>` |
+| GET    | `/imports/:id`                            | `imports:read`         | 200 `ImportSummary`     |
+| GET    | `/imports/:id/progress`                   | `imports:read`         | 200 `ImportProgress`    |
+| GET    | `/imports/:id/rows`                       | `imports:read`         | 200 `Page<ImportRow>`   |
+| GET    | `/imports/:id/report`                     | `imports:read`         | 200 reporte (adjunto)   |
 | GET    | `/health`                                 | —                      | 200 / 503 `Health`      |
 
-No existen `GET /auth/login`, `GET /products/:id/delete` ni `POST /load` (ver `docs/adr/`).
+No existen `GET /auth/login`, `GET /products/:id/delete` ni `POST /load` (ver `docs/adr/`); la carga
+inicial es `npm run db:load` y la carga por la web, `/imports` con sesión (ADR-023).
 
 ### 5.1 Auth
 
@@ -443,6 +459,53 @@ existe; 409 si dejaría sin administradores activos.
 - Parámetro desconocido o inválido (`page=0`, `page=1e3`, `pageSize=101`, `sort=password`,
   `order=up`, `active=si`) → 400 con `details` en ese parámetro.
 
+### 5.7 Cargas (`/imports`)
+
+La misma carga que `npm run db:load` (misma política, ADR-016 y ADR-017), por la web. Las cargas de
+consola también figuran en el histórico con `source: "cli"`.
+
+**`POST /imports`**, `multipart/form-data`:
+
+| Parte     | Regla                                                                                                                    |
+| --------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `file`    | `.csv` en UTF-8, separado por `,` o `;` (el que más aparece en el encabezado), hasta 5 MB y 20 000 filas de datos        |
+| `mapping` | Opcional. JSON de campo → índice de columna (desde 0) o `null`. Ausente o vacío: el encabezado debe ser el de referencia |
+
+- Campos: `sourceId`, `upcDescription`, `upcCode`, `categoryCode`, `subCategoryCode`, `dateAdded`,
+  `updatedDate`, `addedBy`, `modifiedBy`. Obligatorios: `upcCode`, `subCategoryCode`, `dateAdded`,
+  `updatedDate`, `addedBy` y `modifiedBy`. Un opcional sin columna entra vacío: `sourceId` y la
+  descripción quedan nulos sin observación; la categoría se deduce de la subcategoría con
+  observación.
+- Una fila con otra cantidad de celdas que el encabezado se rechaza (`column_count`).
+- **202** con la ficha (`ImportBatch`) en `processing`; la carga sigue en segundo plano. El Front
+  consulta `/imports/:id/progress` hasta que `status` deja de ser `processing`.
+- **400** con `details` en `file` (falta, no es `.csv`, vacío, solo encabezado, más de 20 000 filas,
+  no es UTF-8, comillas sin cerrar, encabezado distinto sin mapeo) o en `mapping.<campo>` (falta un
+  obligatorio, índice fuera del encabezado o repetido, campo desconocido); `mapping` si no es un
+  objeto JSON. Nada se guarda.
+- **413** si el archivo supera 5 MB. **409** si ya hay una carga en proceso.
+- Una carga que no se puede guardar, o que quedó en proceso cuando la API se reinició, termina
+  `failed` con `failure` y ninguna fila guardada.
+
+**`GET /imports`**: sobre de 5.6. `q` busca en nombre de archivo y usuario; un número (con `#`
+opcional) también la carga por id. `sort`: `startedAt`, `fileName`, `uploadedBy`, `totalRows`,
+`rejected`. Sin `sort` ni `order`, de la más reciente a la más vieja.
+
+**`GET /imports/:id`**: la ficha más `categories`, `subCategories`, `usersInserted`,
+`rejectedByReason`, `mapping` (campo → nombre de la columna usada o `null`) y `headers`. 404 si no
+existe.
+
+**`GET /imports/:id/progress`**: `{ status, processedRows, totalRows }`. Mientras procesa sale de
+memoria, sin tocar la base.
+
+**`GET /imports/:id/rows`**: sobre de 5.6 más `outcome` (`issues`, por defecto, es todo menos
+`accepted`; `all`; o un `ImportOutcome`). `q` busca en `sourceId` y en las celdas originales.
+`sort`: `line` (por defecto), `sourceId`, `outcome` (por gravedad: `asc` de `accepted` a
+`rejected`). Cada ítem tiene la forma de `ReportRow`.
+
+**`GET /imports/:id/report`**: el JSON del reporte de consola más `fileName` y `mapping`, con
+`Content-Disposition: attachment; filename="carga-<id>-reporte.json"`. 409 mientras procesa.
+
 ## 6. Esquemas para `lib/contracts/`
 
 ```ts
@@ -457,7 +520,9 @@ type Permission =
   | 'users:read'
   | 'users:manage'
   | 'roles:read'
-  | 'roles:manage';
+  | 'roles:manage'
+  | 'imports:read'
+  | 'imports:create';
 
 interface User {
   id: number;

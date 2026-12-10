@@ -29,4 +29,8 @@ export enum DomainErrorCode {
   SubCategoryMismatch = 'SUB_CATEGORY_MISMATCH',
   DuplicateUpcCode = 'DUPLICATE_UPC_CODE',
   UpcCodeImmutable = 'UPC_CODE_IMMUTABLE',
+  InvalidImportFile = 'INVALID_IMPORT_FILE',
+  ImportInProgress = 'IMPORT_IN_PROGRESS',
+  ImportNotFound = 'IMPORT_NOT_FOUND',
+  ImportNotFinished = 'IMPORT_NOT_FINISHED',
 }

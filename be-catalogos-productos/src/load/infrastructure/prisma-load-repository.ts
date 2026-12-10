@@ -1,19 +1,29 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../common/infrastructure/prisma.service';
-import { LoadSettings } from '../../common/constants';
-import type { ApplyResult, LoadData, LoadRepository } from '../application/load-repository.port';
+import { ImportLimits, LoadSettings, OUTCOME_SEVERITY } from '../../common/constants';
+import { ImportStatus } from '../../common/enums';
+import { IMPORT_FILE_MESSAGES } from '../../common/messages';
+import { Prisma } from '../../generated/prisma/client';
+import type {
+  ApplyResult,
+  ImportRecord,
+  LoadData,
+  LoadRepository,
+} from '../application/load-repository.port';
+import type { ReportRow } from '../application/load-report.port';
 
 /**
  * Persistencia de la carga en una sola transacción: si algo falla no queda nada a medias.
  * Inserta solo lo que falta por clave natural y nunca modifica lo existente, de modo que
  * ejecutar la carga dos veces deja la base igual (ADR-016). Única suma sobre lo existente: `admin`
- * recibe los permisos del catálogo que le falten.
+ * recibe los permisos del catálogo que le falten. En la misma transacción se cierra la carga en el
+ * histórico con su detalle: o queda todo, o nada.
  */
 @Injectable()
 export class PrismaLoadRepository implements LoadRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  apply(data: LoadData): Promise<ApplyResult> {
+  apply(data: LoadData, record: ImportRecord): Promise<ApplyResult> {
     return this.prisma.$transaction(
       async (tx) => {
         await tx.category.createMany({
@@ -87,14 +97,59 @@ export class PrismaLoadRepository implements LoadRepository {
           select: { username: true },
         });
 
-        return {
+        const result = {
           insertedUpcCodes: insertedProducts.map((p) => p.upcCode),
           insertedUsers: insertedUsers.map((u) => u.username),
         };
+        const { finishedAt, summary, rows } = record.complete(result);
+        const closed = await tx.importBatch.updateMany({
+          where: { id: record.importId, status: ImportStatus.Processing },
+          data: {
+            status: ImportStatus.Completed,
+            finishedAt,
+            totalRows: summary.totalRows,
+            outcomes: summary.outcomes,
+            products: summary.products,
+            categories: summary.categories,
+            subCategories: summary.subCategories,
+            usersInserted: summary.usersInserted,
+            rejectedByReason: summary.rejectedByReason,
+          },
+        });
+        // La carga ya no está en proceso (la marcó fallida un reinicio): no se guarda nada.
+        if (closed.count === 0) throw new ImportNoLongerOpenError(record.importId);
+        for (let i = 0; i < rows.length; i += ImportLimits.RowsInsertBatch) {
+          await tx.importBatchRow.createMany({
+            data: rows
+              .slice(i, i + ImportLimits.RowsInsertBatch)
+              .map((row) => toRowData(record.importId, row)),
+          });
+        }
+        return result;
       },
       { timeout: LoadSettings.TransactionTimeoutMs },
     );
   }
+}
+
+class ImportNoLongerOpenError extends Error {
+  constructor(importId: number) {
+    super(IMPORT_FILE_MESSAGES.notOpen(importId));
+  }
+}
+
+function toRowData(importId: number, row: ReportRow): Prisma.ImportBatchRowCreateManyInput {
+  return {
+    importId,
+    line: row.line,
+    sourceId: row.sourceId,
+    outcome: row.outcome,
+    severity: OUTCOME_SEVERITY[row.outcome],
+    reasons: row.reasons as unknown as Prisma.InputJsonValue,
+    original: row.original,
+    normalized: row.normalized ?? Prisma.DbNull,
+    persistence: row.persistence,
+  };
 }
 
 async function idsByCode(

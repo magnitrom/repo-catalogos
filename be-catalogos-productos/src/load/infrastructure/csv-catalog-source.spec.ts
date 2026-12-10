@@ -16,7 +16,7 @@ function tempCsv(content: string): string {
 
 describe('CsvCatalogSource', () => {
   it('lee las 120 filas del CSV entregado con su número de línea', async () => {
-    const rows = await new CsvCatalogSource(REAL_CSV).read();
+    const { rows } = await new CsvCatalogSource(REAL_CSV).read();
     expect(rows).toHaveLength(120);
     expect(rows[0]).toEqual({
       line: 2,
@@ -25,22 +25,29 @@ describe('CsvCatalogSource', () => {
   });
 
   it('respeta comillas y comillas escapadas (Id 109 y 110)', async () => {
-    const rows = await new CsvCatalogSource(REAL_CSV).read();
+    const { rows } = await new CsvCatalogSource(REAL_CSV).read();
     const byId = (id: string) => rows.find((r) => r.fields[0] === id);
     expect(byId('109')?.fields[1]).toBe('Galletas de Avena, Pasas y Miel 300g');
     expect(byId('110')?.fields[1]).toBe('Agua "Premium" Alcalina 600ml');
   });
 
   it('entrega la fila desplazada (Id 118) con 10 campos para que la política la rechace', async () => {
-    const rows = await new CsvCatalogSource(REAL_CSV).read();
+    const { rows } = await new CsvCatalogSource(REAL_CSV).read();
     const r118 = rows.find((r) => r.fields[0] === '118');
     expect(r118?.fields).toHaveLength(10);
     expect(r118?.line).toBe(116);
   });
 
   it('lee igual un archivo con BOM y fin de línea CRLF', async () => {
-    const rows = await new CsvCatalogSource(tempCsv(`\uFEFF${HEADER}\r\n${LINE}\r\n`)).read();
+    const { rows } = await new CsvCatalogSource(tempCsv(`\uFEFF${HEADER}\r\n${LINE}\r\n`)).read();
     expect(rows).toEqual([{ line: 2, fields: LINE.split(',') }]);
+  });
+
+  it('devuelve nombre, tamaño y encabezado del archivo', async () => {
+    const file = await new CsvCatalogSource(REAL_CSV).read();
+    expect(file.fileName).toBe('productos.csv');
+    expect(file.fileSize).toBeGreaterThan(0);
+    expect(file.headers).toEqual(HEADER.split(','));
   });
 
   it('se detiene con un error claro si la cabecera no es la esperada', async () => {

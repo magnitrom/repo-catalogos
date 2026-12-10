@@ -124,3 +124,51 @@ model RefreshToken {
   @@index([sessionId], map: "ix_refresh_tokens_session_id")
   @@map("refresh_tokens")
 }
+
+/// Histórico de cargas por consola y por la web (diseño 015, ADR-023). Una sola en proceso a la vez:
+/// el índice único parcial `uq_imports_processing` vive en la migración SQL.
+model ImportBatch {
+  id               Int              @id @default(autoincrement())
+  fileName         String           @map("file_name") @db.VarChar(255)
+  /// Bytes.
+  fileSize         Int              @map("file_size")
+  source           String           @db.VarChar(10)
+  uploadedBy       String           @map("uploaded_by") @db.VarChar(150)
+  startedAt        DateTime         @map("started_at") @db.Timestamptz(0)
+  finishedAt       DateTime?        @map("finished_at") @db.Timestamptz(0)
+  status           String           @db.VarChar(20)
+  totalRows        Int              @map("total_rows")
+  outcomes         Json
+  products         Json
+  categories       Int              @default(0)
+  subCategories    Int              @default(0) @map("sub_categories")
+  usersInserted    Json             @default("[]") @map("users_inserted")
+  rejectedByReason Json             @default("{}") @map("rejected_by_reason")
+  /// Campo → nombre de la columna usada, o null.
+  mapping          Json
+  headers          Json
+  failure          String?
+  rows             ImportBatchRow[]
+
+  @@index([startedAt], map: "ix_imports_started_at")
+  @@map("imports")
+}
+
+/// Detalle fila por fila de una carga, con la forma de `ReportRow`.
+model ImportBatchRow {
+  importId    Int         @map("import_id")
+  line        Int
+  sourceId    String      @map("source_id")
+  outcome     String      @db.VarChar(40)
+  /// Gravedad del resultado para ordenar: accepted 0 … rejected 3.
+  severity    Int         @db.SmallInt
+  reasons     Json
+  original    Json
+  normalized  Json?
+  persistence String?     @db.VarChar(20)
+  importBatch ImportBatch @relation(fields: [importId], references: [id], onDelete: Cascade, map: "fk_import_rows_import_id")
+
+  @@id([importId, line], map: "pk_import_rows")
+  @@index([importId, outcome], map: "ix_import_rows_import_id_outcome")
+  @@map("import_rows")
+}

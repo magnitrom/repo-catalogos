@@ -151,6 +151,22 @@ Carga inicial del catálogo
 El reporte guarda por fila la línea, el `Id` de origen, el resultado, los motivos (cada uno con un
 código estable, como `invalid_upc_code`, y su texto), los valores originales y los normalizados. Las filas rechazadas y con observaciones salen además en el log.
 
+### Carga masiva por la web
+
+Un admin también puede cargar un CSV por la API ([ADR-023](docs/adr/ADR-023-carga-masiva-por-la-web.md),
+contrato 5.7): mismo motor y misma política que la consola, separador `,` o `;`, columnas en
+cualquier orden con `mapping`, hasta 5 MB y 20 000 filas. Responde 202 y la carga sigue en segundo
+plano; consola y web quedan en el histórico.
+
+```bash
+curl -s -c c.txt -H 'Content-Type: application/json' \
+  -d '{"username":"admin@prueba.local","password":"Admin123!"}' http://localhost:3000/auth/login
+curl -s -b c.txt -F file=@../data/productos.csv http://localhost:3000/imports        # 202, id
+curl -s -b c.txt http://localhost:3000/imports/1/progress                            # avance
+curl -s -b c.txt 'http://localhost:3000/imports/1/rows?outcome=rejected'             # rechazos
+curl -s -b c.txt -OJ http://localhost:3000/imports/1/report                          # reporte
+```
+
 ## Variables de entorno
 
 | Variable               | Ejemplo                                                      | Uso                                           |

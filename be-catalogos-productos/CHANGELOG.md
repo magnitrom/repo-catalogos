@@ -34,6 +34,11 @@ Todos los cambios notables de la API se documentan aquí. El formato sigue
   total de resultados para numerar las páginas; la búsqueda de productos no distingue mayúsculas ni
   tildes y encuentra también por parte del UPC (HU-02, HU-03).
 - Las categorías y subcategorías informan cuántos productos tienen (HU-02).
+- Carga masiva por la web para admin: subir un CSV separado por coma o punto y coma, elegir qué
+  columna llena cada campo, seguir el avance y revisar el resultado fila por fila o descargar el
+  reporte. Usa la misma política que la carga por consola, una carga a la vez (ADR-023, HU-01).
+- Histórico de cargas: la carga por consola y la de la web quedan registradas con su resumen y su
+  detalle (ADR-023, HU-01).
 - La API puede levantarse en el compose con `docker compose --profile api up -d --build`; aplica las
   migraciones al arrancar y usa `/health` como healthcheck (HU-E2).
 

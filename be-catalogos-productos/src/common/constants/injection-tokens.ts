@@ -14,4 +14,5 @@ export const InjectionToken = {
   UserAdminRepository: Symbol('UserAdminRepository'),
   ProductRepository: Symbol('ProductRepository'),
   SubCategoryLookup: Symbol('SubCategoryLookup'),
+  ImportRegistry: Symbol('ImportRegistry'),
 } as const;

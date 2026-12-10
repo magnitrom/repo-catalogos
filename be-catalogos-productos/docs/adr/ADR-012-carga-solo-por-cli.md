@@ -1,6 +1,7 @@
 # ADR-012 · Carga inicial solo por comando
 
-**Fecha:** 2026-12-09 · **Estado:** Aceptada · **Proyectos:** BE · **HU:** HU-01
+**Fecha:** 2026-12-09 · **Estado:** Aceptada, complementada por ADR-023 · **Proyectos:** BE ·
+**HU:** HU-01
 
 ## Enunciado
 
@@ -19,7 +20,7 @@ que crea los usuarios, así que no habría con quién autenticarse.
 ## Consecuencias en la API
 
 - `src/load/interfaces/cli/load.command.ts` ejecuta `LoadCatalog` y muestra el resumen.
-- No existe `LoadController`.
+- No existe `LoadController`. La carga por la web con sesión (`/imports`) la agrega ADR-023.
 
 ## Petición equivalente
 

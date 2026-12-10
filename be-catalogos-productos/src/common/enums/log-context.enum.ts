@@ -2,4 +2,5 @@
 export enum LogContext {
   Load = 'db:load',
   ResetPassword = 'user:reset-password',
+  Imports = 'imports',
 }

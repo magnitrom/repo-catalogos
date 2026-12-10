@@ -2,4 +2,5 @@
 export enum HeaderName {
   RequestId = 'x-request-id',
   Authorization = 'authorization',
+  ContentDisposition = 'content-disposition',
 }

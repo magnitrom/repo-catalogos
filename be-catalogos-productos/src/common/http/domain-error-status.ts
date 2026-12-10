@@ -32,4 +32,8 @@ export const DOMAIN_ERROR_STATUS: Readonly<Record<DomainErrorCode, HttpStatus>> 
   [DomainErrorCode.SubCategoryMismatch]: HttpStatus.BAD_REQUEST,
   [DomainErrorCode.DuplicateUpcCode]: HttpStatus.CONFLICT,
   [DomainErrorCode.UpcCodeImmutable]: HttpStatus.BAD_REQUEST,
+  [DomainErrorCode.InvalidImportFile]: HttpStatus.BAD_REQUEST,
+  [DomainErrorCode.ImportInProgress]: HttpStatus.CONFLICT,
+  [DomainErrorCode.ImportNotFound]: HttpStatus.NOT_FOUND,
+  [DomainErrorCode.ImportNotFinished]: HttpStatus.CONFLICT,
 };

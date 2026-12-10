@@ -27,3 +27,4 @@ consecuencias y cómo se comprueba. Un ADR no se edita: se agrega otro que lo re
 | [ADR-020](ADR-020-restablecer-con-cambio-obligatorio.md) | Restablecer con temporal de cambio obligatorio                 |
 | [ADR-021](ADR-021-upc-no-se-edita.md)                    | El UPC no se edita                                             |
 | [ADR-022](ADR-022-auditoria-enviada-se-rechaza.md)       | La auditoría la fija el servidor; enviarla es 400              |
+| [ADR-023](ADR-023-carga-masiva-por-la-web.md)            | Carga masiva por la web, con sesión y permiso de admin         |

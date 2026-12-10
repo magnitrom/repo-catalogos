@@ -184,7 +184,8 @@ concreto, no un rol (ADR-018). `admin` tiene todos; `manager`, `products:read` y
 Con una contraseña temporal pendiente de cambio solo responden `/auth/me`, `/auth/refresh`,
 `/auth/logout` y `/auth/change-password` (ADR-020).
 
-- La carga inicial no tiene endpoint: `npm run db:load` (ADR-012).
+- La carga inicial no tiene endpoint: `npm run db:load` (ADR-012). La carga por la web va en
+  `/imports` con sesión y permisos de admin, con el mismo motor que la consola (ADR-023).
 - Token: cookie `access_token` (httpOnly) o `Authorization: Bearer` en cualquier método. Nunca en el
   body ni en la URL (ADR-004, ADR-005).
 - Campos JSON en camelCase: `id`, `upcDescription`, `upcCode`, `categoryCode`, `subCategoryCode`,
@@ -234,6 +235,8 @@ Con una contraseña temporal pendiente de cambio solo responden `/auth/me`, `/au
 - `users.password_hash`, nunca `password` (ADR-006). `users.must_change_password` (ADR-020) y
   `users.active`: quitar el acceso es desactivar, no borrar (ADR-018).
 - Sesiones en `sessions` y `refresh_tokens`; del refresh solo se guarda su SHA-256 (ADR-019).
+- Histórico de cargas en `imports` e `import_rows` (ADR-023). Una sola carga en proceso por el
+  índice único parcial `uq_imports_processing`.
 - Auditoría en `timestamptz` UTC: `date_added`, `updated_date`; `added_by` y `modified_by` en
   `varchar(150)`, el largo de `users.username`.
 - `source_id`: el `Id` del CSV, informativo y no único (el CSV repite Ids). La idempotencia de la
@@ -253,7 +256,7 @@ Con una contraseña temporal pendiente de cambio solo responden `/auth/me`, `/au
 | `lint`                | ESLint sin warnings                                     |
 | `format`              | Prettier sobre `src/` y `test/`                         |
 | `test`                | Pruebas unitarias con Jest                              |
-| `test:e2e`            | Pruebas e2e con supertest contra la BD de desarrollo    |
+| `test:e2e`            | Pruebas e2e en serie contra la BD de desarrollo         |
 | `db:migrate`          | Aplica migraciones pendientes                           |
 | `db:load`             | Ejecuta la carga inicial y muestra el resumen (ADR-012) |
 | `db:load:prod`        | La misma carga desde `dist/` (contenedor de la API)     |

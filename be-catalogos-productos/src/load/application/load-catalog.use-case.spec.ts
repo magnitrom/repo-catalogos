@@ -1,58 +1,41 @@
 import { resolve } from 'node:path';
-import type { Clock } from '../../common/application/clock.port';
-import type { PasswordHasher } from '../../auth/application/password-hasher.port';
-import { CsvCatalogSource } from '../infrastructure/csv-catalog-source';
+import { ImportLimits } from '../../common/constants';
 import {
   ImportOutcome,
   ImportReason,
+  ImportSource,
+  ImportStatus,
   Permission,
   PersistenceStatus,
   Role,
 } from '../../common/enums';
-import type { ApplyResult, LoadData, LoadRepository } from './load-repository.port';
-import type { LoadReport, LoadReportData } from './load-report.port';
+import { CsvCatalogSource } from '../infrastructure/csv-catalog-source';
+import { ImportEngine } from './import-engine';
+import { ImportProgressTracker } from './import-progress';
+import {
+  fakeHasher,
+  fixedClock,
+  InMemoryImportRegistry,
+  InMemoryLoadRepository,
+  InMemoryReport,
+} from './imports.test-doubles';
 import { LoadCatalog } from './load-catalog.use-case';
 
 const REAL_CSV = resolve(__dirname, '../../../../data/productos.csv');
 
-class InMemoryLoadRepository implements LoadRepository {
-  readonly upcCodes = new Set<string>();
-  readonly users = new Map<string, string>();
-  lastData: LoadData | null = null;
-
-  apply(data: LoadData): Promise<ApplyResult> {
-    this.lastData = data;
-    const insertedUpcCodes = data.products
-      .map((p) => p.upcCode)
-      .filter((u) => !this.upcCodes.has(u));
-    insertedUpcCodes.forEach((u) => this.upcCodes.add(u));
-    const insertedUsers = data.users.map((u) => u.username).filter((u) => !this.users.has(u));
-    data.users.forEach(
-      (u) => !this.users.has(u.username) && this.users.set(u.username, u.passwordHash),
-    );
-    return Promise.resolve({ insertedUpcCodes, insertedUsers });
-  }
-}
-
-class InMemoryReport implements LoadReport {
-  last: LoadReportData | null = null;
-  write(report: LoadReportData): Promise<string> {
-    this.last = report;
-    return Promise.resolve('reports/memoria.json');
-  }
-}
-
-const hasher: PasswordHasher = {
-  hash: (p) => Promise.resolve(`hash:${p}`),
-  verify: (p, h) => Promise.resolve(h === `hash:${p}`),
-};
-const clock: Clock = { now: () => new Date('2026-12-09T12:00:00Z') };
-
 function build() {
-  const repo = new InMemoryLoadRepository();
+  const registry = new InMemoryImportRegistry();
+  const repo = new InMemoryLoadRepository(registry);
   const report = new InMemoryReport();
-  const useCase = new LoadCatalog(new CsvCatalogSource(REAL_CSV), repo, report, hasher, clock);
-  return { repo, report, useCase };
+  const engine = new ImportEngine(repo, fakeHasher, fixedClock, new ImportProgressTracker());
+  const useCase = new LoadCatalog(
+    new CsvCatalogSource(REAL_CSV),
+    engine,
+    registry,
+    report,
+    fixedClock,
+  );
+  return { repo, report, registry, useCase };
 }
 
 describe('LoadCatalog con el CSV entregado', () => {
@@ -137,5 +120,29 @@ describe('LoadCatalog con el CSV entregado', () => {
       [ImportReason.DuplicateUpcCode]: 1,
       [ImportReason.InvalidUpcCode]: 3,
     });
+  });
+
+  it('queda en el histórico como carga de consola terminada, con el mapeo de referencia', async () => {
+    const { useCase, registry } = build();
+    await useCase.execute();
+    const recorded = await registry.find(1);
+    expect(recorded).toMatchObject({
+      fileName: 'productos.csv',
+      source: ImportSource.Cli,
+      uploadedBy: ImportLimits.CliUploader,
+      status: ImportStatus.Completed,
+      totalRows: 120,
+      products: { valid: 111, inserted: 111, existing: 0 },
+    });
+    expect(recorded?.fileSize).toBeGreaterThan(0);
+    expect(recorded?.mapping.upcCode).toBe('UpcCode');
+    expect(registry.rowsOf.get(1)).toHaveLength(120);
+  });
+
+  it('si la persistencia falla, la carga queda fallida y el error sigue', async () => {
+    const { useCase, repo, registry } = build();
+    repo.failWith = new Error('se cayó la base');
+    await expect(useCase.execute()).rejects.toThrow('se cayó la base');
+    expect((await registry.find(1))?.status).toBe(ImportStatus.Failed);
   });
 });

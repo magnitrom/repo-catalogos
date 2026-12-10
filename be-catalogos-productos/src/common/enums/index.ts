@@ -4,6 +4,7 @@ export * from './domain-error-code.enum';
 export * from './env-key.enum';
 export * from './header-name.enum';
 export * from './health-status.enum';
+export * from './import.enum';
 export * from './import-outcome.enum';
 export * from './import-reason.enum';
 export * from './list-query.enum';
