@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Catálogo UPC: línea gráfica y pantallas (propuesta v1)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="mockups.css" />
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
+        <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></symbol>
+        <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="m13.5 6.5 4 4" /></symbol>
+        <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></symbol>
+        <symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 4h5v16h-5M9 17l-5-5 5-5M4 12h11" /></symbol>
+        <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></symbol>
+        <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6" /></symbol>
+        <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a1 1 0 0 1 1-1h9" /></symbol>
+        <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5M12 16.5h.01" /></symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="m8 12.5 2.8 2.8L16 9.5" /></symbol>
+        <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4" /><path d="m11 12 9-9M17 6l3 3M14.5 8.5l2 2" /></symbol>
+        <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7L20 8.5M20 4v4.5h-4.5" /></symbol>
+        <symbol id="i-cols" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16M15 4v16" /></symbol>
+        <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01" /></symbol>
+        <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6 6 0 0 0-3.5-5.5" /></symbol>
+        <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></symbol>
+        <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16" /></symbol>
+        <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></symbol>
+        <symbol id="i-box" viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z" /><path d="M3 7.5 12 12l9-4.5M12 12v9" /></symbol>
+      </defs>
+    </svg>
+
+    <main class="board">
+      <header class="board-head">
+        <h1>Catálogo UPC</h1>
+        <p>
+          Línea gráfica, sistema de componentes y pantallas del Front. Propuesta v1 para revisión, con
+          datos reales de la carga inicial: 111 productos, 5 categorías y 17 subcategorías.
+        </p>
+        <p>
+          Es un mock estático: las pantallas tienen anchos fijos para compararlas. La implementación
+          será responsive con los mismos componentes.
+        </p>
+      </header>
+
+      <!-- ================= LÍNEA GRÁFICA ================= -->
+      <section class="board-section" id="linea">
+        <h2>Línea gráfica: la etiqueta de góndola</h2>
+        <p class="intro">
+          El catálogo vive en códigos UPC, categorías y pasillos. La interfaz toma su lenguaje de la
+          etiqueta de estante: el código manda, el pasillo da color y el amarillo de oferta marca dónde
+          estás.
+        </p>
+        <div class="sheet stack-40">
+          <div class="grid-4">
+            <div>
+              <h3 class="h-mini">El código manda</h3>
+              <p class="note">
+                El UPC se muestra siempre agrupado 1-5-5-1, como debajo de un código de barras impreso,
+                con cifras de ancho fijo para comparar a simple vista.
+              </p>
+            </div>
+            <div>
+              <h3 class="h-mini">Pasillos con color</h3>
+              <p class="note">
+                Cada categoría tiene un color de pasillo. Acompaña siempre al código y nunca lo
+                reemplaza, para que nadie dependa solo del color.
+              </p>
+            </div>
+            <div>
+              <h3 class="h-mini">El amarillo marca dónde estás</h3>
+              <p class="note">
+                Sección actual y fila elegida. Fuera de la barra lateral ningún otro elemento usa amarillo, así que siempre significa lo mismo.
+              </p>
+            </div>
+            <div>
+              <h3 class="h-mini">El registro no es un campo</h3>
+              <p class="note">
+                Fechas y usuarios de auditoría los fija la API. Se muestran como registro de solo
+                lectura, nunca como un campo editable.
+              </p>
+            </div>
+          </div>
+
+          <div>
+            <h3 class="h-mini">Color</h3>
+            <div id="swatches" class="grid-6"></div>
+            <div id="swatches-state" class="grid-6" style="margin-top: 14px"></div>
+            <h3 class="h-mini" style="margin-top: 28px">Pasillos: un color por categoría, siempre junto al código</h3>
+            <div id="aisles" class="grid-5"></div>
+          </div>
+
+          <div class="split-type">
+            <div>
+              <h3 class="h-mini">Tipografía: Archivo, una sola familia con eje de ancho</h3>
+              <div class="specimen">
+                <span class="muted">Pantalla 30/33, 750, ancho 112</span>
+                <span class="t-screen">Productos del catálogo</span>
+                <span class="muted">Sección 17/22, 700, ancho 106</span>
+                <span class="t-section">Registro del producto</span>
+                <span class="muted">Cuerpo 16/24, 400</span>
+                <span>Elige una categoría para ver sus subcategorías y productos.</span>
+                <span class="muted">Tabla 14/20, 400 y 600</span>
+                <span style="font-size: 14px"><b>Jugo de Naranja 1L Pack 6</b>, alta el 07/11/2025 14:51</span>
+                <span class="muted">Meta 13/18, 500</span>
+                <span class="muted" style="font-size: 13px; font-weight: 500">Modificado por jlopez</span>
+                <span class="muted">Código 15, tabular, 550</span>
+                <span class="upc" style="font-size: 18px">0 10433 21819 4</span>
+              </div>
+            </div>
+            <div>
+              <h3 class="h-mini">Forma, espacio y movimiento</h3>
+              <div class="radii">
+                <div><div style="border-radius: 4px"></div><span>4 px etiquetas</span></div>
+                <div><div style="border-radius: 6px"></div><span>6 px controles</span></div>
+                <div><div style="border-radius: 12px"></div><span>12 px paneles</span></div>
+                <div><div style="border-radius: 14px"></div><span>14 px diálogos</span></div>
+              </div>
+              <ul class="note rules">
+                <li>Escala de espacio 4, 8, 12, 16, 24, 32 y 48 px.</li>
+                <li>Bordes en lugar de sombras. Solo los diálogos y avisos flotantes llevan sombra.</li>
+                <li>
+                  El borde superior amarillo de 6 px, el riel de la etiqueta, aparece en dos lugares: el
+                  acceso y la etiqueta del producto.
+                </li>
+                <li>
+                  Movimiento solo como respuesta: 150 ms para estados y 200 ms al abrir un diálogo. Nada
+                  se mueve solo y se respeta la preferencia de reducir movimiento.
+                </li>
+                <li>Foco del teclado: un anillo de 2 px de un solo color, separado 2 px del control. Tinta sobre fondos claros y amarillo sobre la barra lateral; el amarillo sobre blanco no llega al contraste mínimo de 3:1.</li>
+                <li>Controles de 40 a 44 px de alto; en móvil, objetivos táctiles de 44 px.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SISTEMA ATÓMICO ================= -->
+      <section class="board-section" id="atomico">
+        <h2>Sistema de componentes (diseño atómico)</h2>
+        <p class="intro">
+          Cinco niveles, de lo más pequeño a la página. Cada nivel solo usa los anteriores. La
+          columna de la izquierda propone dónde vive cada pieza; requiere actualizar la sección 3 de
+          la gobernanza del Front.
+        </p>
+        <div class="sheet stack-36">
+          <div class="level">
+            <div><h3>1. Átomos</h3><p>components/ui/atoms</p></div>
+            <div class="stack-18">
+              <div class="row-wrap">
+                <button class="btn btn-primary"><svg class="i"><use href="#i-plus" /></svg>Nuevo producto</button>
+                <button class="btn btn-secondary">Cancelar</button>
+                <button class="btn btn-danger">Eliminar producto</button>
+                <button class="btn btn-ghost"><svg class="i"><use href="#i-logout" /></svg>Cerrar sesión</button>
+                <button class="btn btn-secondary btn-icon" aria-label="Editar"><svg class="i"><use href="#i-pencil" /></svg></button>
+                <button class="btn btn-primary is-focus">Con foco</button>
+                <button class="btn btn-primary" disabled>Guardando…</button>
+              </div>
+              <div class="grid-4">
+                <input class="input" value="Agua Mineral 1.5L" aria-label="Normal" />
+                <input class="input is-focus" value="Con foco" aria-label="Con foco" />
+                <input class="input is-invalid" value="73113574891" aria-label="Con error" />
+                <input class="input" value="Deshabilitado" disabled aria-label="Deshabilitado" />
+              </div>
+              <div class="row-wrap">
+                <span class="aisle" style="--c: var(--aisle-BEB)">BEB</span>
+                <span class="aisle" style="--c: var(--aisle-LAC)">LAC</span>
+                <span class="aisle" style="--c: var(--aisle-SNK)">SNK</span>
+                <span class="aisle" style="--c: var(--aisle-LIM)">LIM</span>
+                <span class="aisle" style="--c: var(--aisle-PAN)">PAN</span>
+                <span class="gap"></span>
+                <span class="role role-admin">Administrador</span>
+                <span class="role role-manager">Manager</span>
+                <span class="gap"></span>
+                <span class="perm">products:create</span>
+                <span class="gap"></span>
+                <span class="upc">7 31135 74891 7</span>
+                <span class="null">Sin descripción</span>
+              </div>
+            </div>
+          </div>
+          <div class="level">
+            <div><h3>2. Moléculas</h3><p>components/ui/molecules</p></div>
+            <div class="grid-3">
+              <div class="field">
+                <label for="a-upc">Código UPC</label>
+                <input id="a-upc" class="input input-upc is-invalid" value="731135748917" />
+                <span class="err"><svg class="i"><use href="#i-alert" /></svg>El código UPC ya existe.</span>
+              </div>
+              <div class="stack-14">
+                <div class="search">
+                  <svg class="i"><use href="#i-search" /></svg>
+                  <input class="input" placeholder="Buscar por descripción o UPC" aria-label="Buscar" />
+                </div>
+                <div class="panel" style="padding: 6px 0">
+                  <a class="m-row" style="--c: var(--aisle-BEB)" aria-selected="true"><span class="bar"></span><span class="code">BEB</span><span class="num">38</span><svg class="i"><use href="#i-chev" /></svg></a>
+                  <a class="m-row" style="--c: var(--aisle-LAC)"><span class="bar"></span><span class="code">LAC</span><span class="num">28</span><svg class="i"><use href="#i-chev" /></svg></a>
+                </div>
+              </div>
+              <div class="stack-14">
+                <div data-barcode="010433218194" data-m="2"></div>
+                <div class="alert alert-danger">
+                  <svg class="i"><use href="#i-alert" /></svg>
+                  <div>
+                    <strong>No se pudo guardar el producto.</strong>La API no respondió. Intenta de nuevo.
+                    <div class="trace">Código de seguimiento <span class="num">4f0c2a1e</span></div>
+                  </div>
+                </div>
+                <div><span class="toast"><svg class="i"><use href="#i-check" /></svg>Producto guardado</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="level">
+            <div><h3>3. Organismos</h3><p>components/ui/organisms y components/&lt;dominio&gt;</p></div>
+            <div class="panel">
+              <table class="table">
+                <thead><tr><th>Organismo</th><th>Compuesto por</th><th>Carpeta</th></tr></thead>
+                <tbody>
+                  <tr><td><b>Barra lateral</b></td><td>Marca, navegación, botón para contraer</td><td class="muted">components/ui/organisms</td></tr>
+                  <tr><td><b>Encabezado</b></td><td>Buscador de productos, menú de usuario con rol y cerrar sesión</td><td class="muted">components/ui/organisms</td></tr>
+                  <tr><td><b>Diálogo de confirmación</b></td><td>Título, sujeto, botones</td><td class="muted">components/ui/organisms</td></tr>
+                  <tr><td><b>Columnas del catálogo</b></td><td>Filas de categoría, subcategoría y producto</td><td class="muted">components/catalog</td></tr>
+                  <tr><td><b>Tabla de productos</b></td><td>Buscador, chip de pasillo, código UPC, acciones por permiso</td><td class="muted">components/products</td></tr>
+                  <tr><td><b>Formulario de producto</b></td><td>Campos, selección dependiente, registro de solo lectura</td><td class="muted">components/products</td></tr>
+                  <tr><td><b>Etiqueta del producto</b></td><td>Código de barras, descripción, pasillo</td><td class="muted">components/products</td></tr>
+                  <tr><td><b>Tabla de usuarios y contraseña temporal</b></td><td>Rol, permisos, acción de restablecer, diálogo de una sola vez</td><td class="muted">components/users</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="level">
+            <div><h3>4. Plantillas</h3><p>app/(auth) y app/(app)</p></div>
+            <div class="grid-2">
+              <div class="panel pad"><b>Acceso</b> <span class="muted">app/(auth)/layout.tsx</span><p class="note">Fondo papel y columna centrada, sin barra lateral. La usa el inicio de sesión.</p></div>
+              <div class="panel pad"><b>Aplicación</b> <span class="muted">app/(app)/layout.tsx</span><p class="note">Barra lateral, encabezado con buscador y menú de usuario, y contenido. Comprueba la sesión con /auth/me antes de mostrar nada; sin sesión, va al acceso.</p></div>
+            </div>
+          </div>
+          <div class="level">
+            <div><h3>5. Páginas</h3><p>app/…/page.tsx</p></div>
+            <div class="row-wrap">
+              <span class="perm">/login</span><span class="perm">/catalog</span><span class="perm">/products</span><span class="perm">/products/new</span><span class="perm">/products/[id]</span><span class="perm">/products/[id]/edit</span><span class="perm">/users</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= PANTALLAS ================= -->
+      <section class="board-section" id="pantallas">
+        <h2>Pantallas de escritorio</h2>
+        <p class="intro">
+          Ancho de referencia 1440 px. La navegación vive en una barra lateral que se contrae a solo iconos. El encabezado lleva el buscador de productos y el menú de usuario, que se despliega con el rol y «Cerrar sesión». Lo que cambia por rol se indica en cada pantalla; los permisos
+          los decide la API y la interfaz solo muestra u oculta controles.
+        </p>
+
+        <div class="frame-wrap" id="f-login">
+          <div class="frame-meta"><h3>Inicio de sesión</h3><span class="tag">HU-03, sin sesión</span></div>
+          <div class="frame">
+            <div class="auth">
+              <div class="auth-col">
+                <div class="auth-brand"><span data-mark="34"></span><span class="wordmark">Catálogo UPC</span></div>
+                <p class="auth-lede">Consulta y administra los productos del catálogo.</p>
+                <form class="auth-card" onsubmit="return false">
+                  <h2>Inicia sesión</h2>
+                  <div class="alert alert-warn"><svg class="i"><use href="#i-alert" /></svg><div>La sesión expiró. Inicia sesión de nuevo.</div></div>
+                  <div class="field"><label for="l-u">Correo</label><input id="l-u" class="input" value="admin@prueba.local" autocomplete="username" /></div>
+                  <div class="field">
+                    <label for="l-p">Contraseña</label>
+                    <div class="pw"><input id="l-p" class="input" type="password" value="contrasena" autocomplete="current-password" /><button class="btn btn-ghost btn-sm" type="button">Mostrar</button></div>
+                  </div>
+                  <button class="btn btn-primary btn-block">Entrar</button>
+                </form>
+                <p class="auth-foot">¿Olvidaste tu contraseña? Pide a un administrador que la restablezca.</p>
+              </div>
+            </div>
+          </div>
+          <p class="frame-note">
+            El aviso amarillo solo aparece si la sesión venció. Con credenciales malas el aviso es rojo
+            y dice «Usuario o contraseña incorrectos», igual para ambos casos (ADR-007). Las
+            credenciales viajan por POST (ADR-001).
+          </p>
+        </div>
+
+        <div class="frame-wrap" id="f-catalog">
+          <div class="frame-meta"><h3>Catálogo: categoría, subcategoría y productos</h3><span class="tag">HU-01, ambos roles</span></div>
+          <div class="frame">
+            <div data-topbar="catalog" data-role="admin" data-open="true"></div>
+            <div class="page">
+              <div class="page-head">
+                <div>
+                  <nav class="crumbs" aria-label="Ruta"><a href="#">Catálogo</a><svg class="i"><use href="#i-chev" /></svg><a href="#">BEB</a><svg class="i"><use href="#i-chev" /></svg><span aria-current="page">BEB-JUG</span></nav>
+                  <h1>Catálogo</h1>
+                  <p class="lede">111 productos organizados en 5 categorías y 17 subcategorías. Elige una categoría y luego una subcategoría para ver sus productos.</p>
+                </div>
+              </div>
+              <div class="panel miller" id="miller"></div>
+            </div>
+          </div>
+          <p class="frame-note">
+            Tres columnas que se recorren de izquierda a derecha y muestran cuántos elementos tiene
+            cada nivel. Con teclado, las flechas se mueven dentro de una columna y la flecha derecha
+            entra al siguiente nivel. El nombre de la categoría es su código porque el origen no trae
+            nombres; la interfaz no los inventa.
+          </p>
+        </div>
+
+        <div class="frame-wrap" id="f-products">
+          <div class="frame-meta"><h3>Productos</h3><span class="tag">HU-02, rol admin</span></div>
+          <div class="frame">
+            <div data-topbar="products" data-role="admin"></div>
+            <div class="page">
+              <div class="page-head">
+                <div><h1>Productos</h1><p class="lede">Todos los productos del catálogo. Abre uno para ver su detalle.</p></div>
+                <a class="btn btn-primary" href="#"><svg class="i"><use href="#i-plus" /></svg>Nuevo producto</a>
+              </div>
+              <div class="toolbar"><span class="count num">111 productos</span></div>
+              <div class="panel"><table class="table" id="t-admin"></table></div>
+            </div>
+          </div>
+          <p class="frame-note">
+            Las columnas son las que pide el PDF. Las fechas van en UTC, formato dd/mm/aaaa hh:mm. Los
+            botones de fila tienen nombre accesible y texto al pasar el cursor. El buscador del encabezado filtra en el navegador el listado ya cargado: es una mejora de uso que el PDF no pide y no llama a la API. Desde otra sección, buscar lleva a Productos con el filtro aplicado.
+          </p>
+        </div>
+
+        <div class="frame-wrap" id="f-products-mgr">
+          <div class="frame-meta"><h3>Productos, vista de consulta</h3><span class="tag">HU-04, rol manager</span></div>
+          <div class="frame">
+            <div data-topbar="products" data-role="manager" data-open="true" data-q="jugo"></div>
+            <div class="page">
+              <div class="page-head"><div><h1>Productos</h1><p class="lede">Todos los productos del catálogo. Tu rol permite consultarlos.</p></div></div>
+              <div class="toolbar"><span class="count num">6 de 111 productos para «jugo»</span><button class="btn btn-ghost btn-sm"><svg class="i"><use href="#i-x" /></svg>Limpiar búsqueda</button></div>
+              <div class="panel"><table class="table" id="t-mgr"></table></div>
+            </div>
+          </div>
+          <p class="frame-note">
+            Sin «Nuevo producto», sin editar ni eliminar, y sin la sección Usuarios en la barra lateral. El menú de usuario del encabezado está abierto y muestra el rol Manager. El buscador filtra por «jugo»: 6 de 111 productos. Si
+            igual llegara un 403 de la API, se muestra el aviso de permiso (ver estados).
+          </p>
+        </div>
+
+        <div class="frame-wrap" id="f-detail">
+          <div class="frame-meta"><h3>Detalle de producto, con la barra lateral contraída</h3><span class="tag">HU-02 y HU-04, ambos roles</span></div>
+          <div class="frame">
+            <div data-topbar="products" data-role="admin" data-collapsed="true"></div>
+            <div class="page">
+              <div class="page-head">
+                <div>
+                  <nav class="crumbs" aria-label="Ruta"><a href="#">Productos</a><svg class="i"><use href="#i-chev" /></svg><span aria-current="page">Agua Mineral 1.5L</span></nav>
+                  <h1>Agua Mineral 1.5L</h1>
+                  <p class="lede">Producto 102</p>
+                </div>
+                <div class="row">
+                  <a class="btn btn-secondary" href="#"><svg class="i"><use href="#i-pencil" /></svg>Editar</a>
+                  <button class="btn btn-secondary btn-danger-outline"><svg class="i"><use href="#i-trash" /></svg>Eliminar</button>
+                </div>
+              </div>
+              <div class="detail">
+                <div>
+                  <div class="panel">
+                    <dl class="dl">
+                      <dt>Descripción</dt><dd>Agua Mineral 1.5L</dd>
+                      <dt>Código UPC</dt><dd><span class="upc">0 10433 21819 4</span></dd>
+                      <dt>Categoría</dt><dd><span class="aisle" style="--c: var(--aisle-BEB)">BEB</span></dd>
+                      <dt>Subcategoría</dt><dd>BEB-AGU</dd>
+                    </dl>
+                  </div>
+                  <h2 class="section-title">Registro</h2>
+                  <div class="panel record">
+                    <div><div class="k">Alta</div><div class="v num">10/03/2026 15:20 UTC</div><div class="by">por mrivera</div></div>
+                    <div><div class="k">Última modificación</div><div class="v num">02/04/2026 18:45 UTC</div><div class="by">por mrivera</div></div>
+                  </div>
+                </div>
+                <div class="shelf-label">
+                  <div data-barcode="010433218194" data-m="3"></div>
+                  <div class="lbl-desc">Agua Mineral 1.5L</div>
+                  <div class="lbl-meta"><span class="aisle" style="--c: var(--aisle-BEB)">BEB</span><span>BEB-AGU</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="frame-note">
+            La etiqueta dibuja el código de barras UPC-A real a partir del código guardado. Este
+            producto conserva su cero inicial, que se perdería si el código fuera numérico (ADR-013).
+            El manager ve la misma pantalla sin Editar ni Eliminar. Aquí la barra lateral está contraída: solo iconos, con el nombre como título y para lectores de pantalla. La preferencia de barra contraída se recuerda en el navegador (es de interfaz, no de sesión) y por debajo de 1024 px la barra empieza contraída.
+          </p>
+        </div>
+
+        <div class="frame-wrap" id="f-form">
+          <div class="frame-meta"><h3>Editar producto, con error de código repetido</h3><span class="tag">HU-02 y HU-E3, rol admin</span></div>
+          <div class="frame">
+            <div data-topbar="products" data-role="admin"></div>
+            <div class="page">
+              <div class="page-head">
+                <div>
+                  <nav class="crumbs" aria-label="Ruta"><a href="#">Productos</a><svg class="i"><use href="#i-chev" /></svg><a href="#">Agua Mineral 1.5L</a><svg class="i"><use href="#i-chev" /></svg><span aria-current="page">Editar</span></nav>
+                  <h1>Editar producto</h1>
+                  <p class="lede">Código, categoría y subcategoría son obligatorios. El registro de alta y modificación lo actualiza el sistema al guardar.</p>
+                </div>
+              </div>
+              <div class="form-grid">
+                <form class="panel" onsubmit="return false">
+                  <div class="form-body">
+                    <div class="field">
+                      <div class="field-row"><label for="f-d">Descripción <span class="opt">(opcional)</span></label><span class="help num">17 / 200</span></div>
+                      <input id="f-d" class="input" value="Agua Mineral 1.5L" />
+                    </div>
+                    <div class="field">
+                      <label for="f-u">Código UPC</label>
+                      <input id="f-u" class="input input-upc is-invalid" value="731135748917" inputmode="numeric" aria-describedby="f-u-e" aria-invalid="true" />
+                      <span class="err" id="f-u-e"><svg class="i"><use href="#i-alert" /></svg>El código UPC ya existe. Usa otro código o revisa el producto existente.</span>
+                    </div>
+                    <div class="two">
+                      <div class="field"><label for="f-c">Categoría</label><select id="f-c" class="select"><option>BEB</option></select></div>
+                      <div class="field"><label for="f-s">Subcategoría</label><select id="f-s" class="select"><option>BEB-AGU</option></select><span class="help">Solo las de la categoría elegida.</span></div>
+                    </div>
+                    <div>
+                      <div class="label">Registro <span class="opt">(solo lectura)</span></div>
+                      <div class="readonly">
+                        <div><div class="k">Alta</div><span class="num">10/03/2026 15:20 UTC</span> por mrivera</div>
+                        <div><div class="k">Última modificación</div><span class="num">02/04/2026 18:45 UTC</span> por mrivera</div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="form-foot">
+                    <button class="btn btn-primary">Guardar cambios</button>
+                    <button class="btn btn-secondary">Cancelar</button>
+                  </div>
+                </form>
+                <div>
+                  <div class="label">Vista previa de la etiqueta</div>
+                  <div class="shelf-label">
+                    <div data-barcode="731135748917" data-m="2.9"></div>
+                    <div class="lbl-desc">Agua Mineral 1.5L</div>
+                    <div class="lbl-meta"><span class="aisle" style="--c: var(--aisle-BEB)">BEB</span><span>BEB-AGU</span></div>
+                  </div>
+                  <p class="help" style="margin-top: 10px">El código de barras se dibuja en cuanto el código tiene 12 dígitos, para revisar que esté bien escrito antes de guardar.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="frame-note">
+            El 409 de la API se muestra debajo del campo, sin descargar el listado (ADR-015). Al cambiar
+            la categoría se vacía la subcategoría y se cargan solo las suyas (HU-E3). Crear producto usa
+            el mismo formulario, sin el bloque de registro y con el botón «Crear producto».
+          </p>
+        </div>
+
+        <div class="frame-wrap" id="f-delete">
+          <div class="frame-meta"><h3>Eliminar producto</h3><span class="tag">HU-02, rol admin</span></div>
+          <div class="frame">
+            <div data-topbar="products" data-role="admin"></div>
+            <div class="page">
+              <div class="page-head"><div><h1>Productos</h1><p class="lede">Todos los productos del catálogo. Abre uno para ver su detalle.</p></div><a class="btn btn-primary" href="#"><svg class="i"><use href="#i-plus" /></svg>Nuevo producto</a></div>
+              <div class="panel"><table class="table" id="t-del"></table></div>
+            </div>
+            <div class="scrim">
+              <div class="dialog" role="alertdialog" aria-labelledby="d-t" aria-describedby="d-b">
+                <h2 id="d-t">¿Eliminar este producto?</h2>
+                <div class="subject"><div style="font-weight: 650">Jugo de Naranja 1L Pack 6</div><div class="upc muted" style="font-size: 14px">7 31135 74891 7</div></div>
+                <p id="d-b">Se borra de forma definitiva y no se puede deshacer.</p>
+                <div class="actions"><button class="btn btn-secondary is-focus">Cancelar</button><button class="btn btn-danger">Eliminar producto</button></div>
+              </div>
+            </div>
+          </div>
+          <p class="frame-note">
+            El foco empieza en «Cancelar» para que Enter no borre por accidente. Al confirmar, la
+            petición sale por DELETE (ADR-010), la fila desaparece y un aviso dice «Producto eliminado».
+          </p>
+        </div>
+
+        <div class="frame-wrap" id="f-users">
+          <div class="frame-meta"><h3>Usuarios: restablecer contraseña</h3><span class="tag">Gestión de usuarios, rol admin</span></div>
+          <div class="frame">
+            <div data-topbar="users" data-role="admin"></div>
+            <div class="page">
+              <div class="page-head"><div><h1>Usuarios</h1><p class="lede">Personas con acceso al catálogo. Si alguien no puede entrar, restablece su contraseña: la nueva se muestra una sola vez.</p></div></div>
+              <div class="panel">
+                <table class="table">
+                  <thead><tr><th>Usuario</th><th>Rol</th><th>Permisos</th><th>Alta (UTC)</th><th class="actions"><span class="sr-only">Acciones</span></th></tr></thead>
+                  <tbody>
+                    <tr>
+                      <td><b>admin@prueba.local</b></td>
+                      <td><span class="role role-admin">Administrador</span></td>
+                      <td><span class="perms"><span class="perm">products:read</span><span class="perm">products:create</span><span class="perm">products:update</span><span class="perm">products:delete</span><span class="perm">catalog:read</span><span class="perm">users:reset-password</span></span></td>
+                      <td class="date num">09/12/2026 18:02</td>
+                      <td class="actions"><button class="btn btn-secondary btn-sm"><svg class="i"><use href="#i-key" /></svg>Restablecer contraseña</button></td>
+                    </tr>
+                    <tr>
+                      <td><b>manager@prueba.local</b></td>
+                      <td><span class="role role-manager">Manager</span></td>
+                      <td><span class="perms"><span class="perm">products:read</span><span class="perm">catalog:read</span></span></td>
+                      <td class="date num">09/12/2026 18:02</td>
+                      <td class="actions"><button class="btn btn-secondary btn-sm"><svg class="i"><use href="#i-key" /></svg>Restablecer contraseña</button></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div class="scrim">
+              <div class="dialog" role="dialog" aria-labelledby="u-t">
+                <h2 id="u-t">Contraseña temporal</h2>
+                <p>Para <b>manager@prueba.local</b>. Entrégala por un canal seguro.</p>
+                <div class="temp"><code>x7Gq-2mLp-9ZtR-4kHw</code><button class="btn btn-secondary btn-sm"><svg class="i"><use href="#i-copy" /></svg>Copiar</button></div>
+                <div class="alert alert-warn"><svg class="i"><use href="#i-alert" /></svg><div>Cópiala ahora: no se vuelve a mostrar. Las sesiones abiertas de esta persona se cerraron.</div></div>
+                <div class="actions"><button class="btn btn-primary">Listo</button></div>
+              </div>
+            </div>
+          </div>
+          <p class="frame-note">
+            Solo visible con el permiso users:reset-password. Primero se pide confirmación y luego
+            aparece este diálogo. Pendiente: el contrato no tiene un endpoint para listar usuarios y el
+            PDF deja fuera la administración de usuarios desde el Front (ver decisiones abiertas).
+          </p>
+        </div>
+
+        <div class="frame-wrap" id="f-states">
+          <div class="frame-meta"><h3>Estados</h3><span class="tag">Todas las pantallas</span></div>
+          <div class="frame states">
+            <div>
+              <div class="label">Cargando</div>
+              <div class="panel"><table class="table"><thead><tr><th>Descripción</th><th>UPC</th><th>Categoría</th><th>Alta (UTC)</th></tr></thead><tbody id="sk-body"></tbody></table></div>
+            </div>
+            <div>
+              <div class="label">Vacío</div>
+              <div class="panel empty">
+                <div>
+                  <svg class="i big"><use href="#i-box" /></svg>
+                  <p class="empty-t">BEB-AGU no tiene productos</p>
+                  <p class="note">Crea el primero o elige otra subcategoría.</p>
+                  <a class="btn btn-primary btn-sm" href="#"><svg class="i"><use href="#i-plus" /></svg>Nuevo producto</a>
+                </div>
+              </div>
+            </div>
+            <div>
+              <div class="label">Error de la API</div>
+              <div class="panel pad stack-14">
+                <div class="alert alert-danger"><svg class="i"><use href="#i-alert" /></svg><div><strong>No se pudo cargar el catálogo.</strong>La API no respondió. Revisa que esté en marcha y vuelve a intentar.<div class="trace">Código de seguimiento <span class="num">4f0c2a1e-9b5d</span></div></div></div>
+                <div><button class="btn btn-secondary"><svg class="i"><use href="#i-refresh" /></svg>Reintentar</button></div>
+              </div>
+            </div>
+            <div>
+              <div class="label">Sin permiso (403) y confirmación</div>
+              <div class="panel pad stack-14">
+                <div class="alert alert-info"><svg class="i"><use href="#i-lock" /></svg><div><strong>No tienes permiso para esta acción.</strong>Tu rol permite consultar productos. Si necesitas editarlos, pide acceso a un administrador.</div></div>
+                <div><span class="toast"><svg class="i"><use href="#i-check" /></svg>Producto guardado</span></div>
+              </div>
+            </div>
+          </div>
+          <p class="frame-note">
+            Cada error de la API muestra su mensaje y el código de seguimiento (requestId) para que
+            soporte lo encuentre en el log (ADR-008). Los avisos de éxito se cierran solos a los 4
+            segundos y se anuncian a lectores de pantalla.
+          </p>
+        </div>
+      </section>
+
+      <!-- ================= MÓVIL ================= -->
+      <section class="board-section" id="movil">
+        <h2>Móvil (375 px)</h2>
+        <p class="intro">
+          Los mismos componentes. La barra lateral pasa a una barra inferior y el menú de usuario se abre desde el avatar; el catálogo se recorre un
+          nivel por pantalla y la tabla se convierte en lista.
+        </p>
+        <div class="phones">
+          <div>
+            <div class="phone">
+              <div class="auth auth-phone">
+                <div class="auth-col">
+                  <div class="auth-brand"><span data-mark="26"></span><span class="wordmark" style="font-size: 26px">Catálogo UPC</span></div>
+                  <p class="auth-lede">Consulta y administra los productos del catálogo.</p>
+                  <div class="auth-card" style="padding: 20px">
+                    <h2>Inicia sesión</h2>
+                    <div class="alert alert-danger"><svg class="i"><use href="#i-alert" /></svg><div>Usuario o contraseña incorrectos.</div></div>
+                    <div class="field"><label>Correo</label><input class="input" value="manager@prueba.local" /></div>
+                    <div class="field"><label>Contraseña</label><div class="pw"><input class="input" type="password" value="contrasena" /><button class="btn btn-ghost btn-sm">Mostrar</button></div></div>
+                    <button class="btn btn-primary btn-block">Entrar</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <p class="phone-cap">Acceso con credenciales incorrectas.</p>
+          </div>
+          <div>
+            <div class="phone">
+              <div class="m-top"><a class="brand"><span data-mark="18"></span>Catálogo UPC</a><span class="avatar">A</span></div>
+              <div class="m-body">
+                <a class="back" href="#"><svg class="i"><use href="#i-chev-l" /></svg>Categorías</a>
+                <h1>BEB</h1>
+                <p class="note" style="margin: 0 0 12px">4 subcategorías, 38 productos</p>
+                <div class="panel" style="padding: 4px 0" id="m-subs"></div>
+              </div>
+              <div class="tabbar"><a href="#" aria-current="page"><svg class="i"><use href="#i-cols" /></svg>Catálogo</a><a href="#"><svg class="i"><use href="#i-list" /></svg>Productos</a><a href="#"><svg class="i"><use href="#i-users" /></svg>Usuarios</a></div>
+            </div>
+            <p class="phone-cap">Catálogo, segundo nivel: subcategorías de BEB.</p>
+          </div>
+          <div>
+            <div class="phone">
+              <div class="m-top"><a class="brand"><span data-mark="18"></span>Catálogo UPC</a><span class="avatar">M</span></div>
+              <div class="m-body">
+                <h1>Productos</h1>
+                <div class="search" style="width: 100%; margin-top: 10px"><svg class="i"><use href="#i-search" /></svg><input class="input" placeholder="Buscar por descripción o UPC" aria-label="Buscar" /></div>
+                <ul class="m-card-list" id="m-cards"></ul>
+              </div>
+              <div class="tabbar" style="grid-template-columns: repeat(2, 1fr)"><a href="#"><svg class="i"><use href="#i-cols" /></svg>Catálogo</a><a href="#" aria-current="page"><svg class="i"><use href="#i-list" /></svg>Productos</a></div>
+            </div>
+            <p class="phone-cap">Productos para el rol manager: lista sin acciones y sin la sección Usuarios.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= NOTAS ================= -->
+      <section class="board-section" id="notas">
+        <h2>Decisiones abiertas</h2>
+        <div class="sheet">
+          <ul class="open">
+            <li><b>Gestión de usuarios.</b> El PDF deja fuera la administración de usuarios desde el Front y el contrato solo tiene el restablecimiento. La pantalla necesita un endpoint para listar usuarios y un ADR que amplíe el alcance.</li>
+            <li><b>Estructura atómica.</b> Las carpetas atoms, molecules y organisms, y los grupos de rutas (auth) y (app), cambian la sección 3 de la gobernanza del Front.</li>
+            <li><b>Sesión.</b> Con /auth/me y refresh, el Front no necesita guardar nada en el navegador: la sesión se reconstruye al cargar. Cambia la regla de lib/session de la gobernanza.</li>
+            <li><b>Buscador local.</b> Mejora de uso que el PDF no pide. Filtra en el navegador el listado ya cargado.</li>
+            <li><b>Fuente.</b> Archivo se sirve desde el propio Front con next/font, sin pedirla a terceros en cada visita.</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <script src="mockups.js"></script>
+  </body>
+</html>
