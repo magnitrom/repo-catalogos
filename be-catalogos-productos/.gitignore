@@ -9,3 +9,6 @@
 
 # Reportes de la carga inicial (ADR-016)
 /reports
+
+# Cliente generado por Prisma (npm run db:generate)
+/src/generated

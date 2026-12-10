@@ -1,0 +1,122 @@
+// Esquema completo del catálogo (diseño ia/planes/004, sección 5). Nombres de tablas, columnas y
+// restricciones según la gobernanza, sección 4.4. El check de upc_code vive en la migración SQL
+// porque Prisma no modela CHECK.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Category {
+  id            Int           @id @default(autoincrement())
+  code          String        @unique(map: "uq_categories_code") @db.VarChar(20)
+  name          String        @db.VarChar(100)
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(0)
+  subCategories SubCategory[]
+
+  @@map("categories")
+}
+
+model SubCategory {
+  id         Int       @id @default(autoincrement())
+  code       String    @unique(map: "uq_sub_categories_code") @db.VarChar(20)
+  name       String    @db.VarChar(100)
+  categoryId Int       @map("category_id")
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(0)
+  category   Category  @relation(fields: [categoryId], references: [id], map: "fk_sub_categories_category_id")
+  products   Product[]
+
+  @@index([categoryId], map: "ix_sub_categories_category_id")
+  @@map("sub_categories")
+}
+
+model Product {
+  id             Int         @id @default(autoincrement())
+  upcDescription String?     @map("upc_description") @db.VarChar(200)
+  upcCode        String      @unique(map: "uq_products_upc_code") @map("upc_code") @db.VarChar(12)
+  subCategoryId  Int         @map("sub_category_id")
+  sourceId       Int?        @map("source_id")
+  dateAdded      DateTime    @map("date_added") @db.Timestamptz(0)
+  updatedDate    DateTime    @map("updated_date") @db.Timestamptz(0)
+  addedBy        String      @map("added_by") @db.VarChar(100)
+  modifiedBy     String      @map("modified_by") @db.VarChar(100)
+  subCategory    SubCategory @relation(fields: [subCategoryId], references: [id], map: "fk_products_sub_category_id")
+
+  @@index([subCategoryId], map: "ix_products_sub_category_id")
+  @@map("products")
+}
+
+model Role {
+  id          Int              @id @default(autoincrement())
+  code        String           @unique(map: "uq_roles_code") @db.VarChar(30)
+  name        String           @db.VarChar(100)
+  permissions RolePermission[]
+  users       User[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          Int              @id @default(autoincrement())
+  code        String           @unique(map: "uq_permissions_code") @db.VarChar(50)
+  description String           @db.VarChar(200)
+  roles       RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       Int        @map("role_id")
+  permissionId Int        @map("permission_id")
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade, map: "fk_role_permissions_role_id")
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade, map: "fk_role_permissions_permission_id")
+
+  @@id([roleId, permissionId], map: "pk_role_permissions")
+  @@index([permissionId], map: "ix_role_permissions_permission_id")
+  @@map("role_permissions")
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  username     String    @unique(map: "uq_users_username") @db.VarChar(150)
+  passwordHash String    @map("password_hash") @db.VarChar(100)
+  roleId       Int       @map("role_id")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(0)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(0)
+  role         Role      @relation(fields: [roleId], references: [id], map: "fk_users_role_id")
+  sessions     Session[]
+
+  @@index([roleId], map: "ix_users_role_id")
+  @@map("users")
+}
+
+model Session {
+  id            String         @id @default(uuid()) @db.Uuid
+  userId        Int            @map("user_id")
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(0)
+  revokedAt     DateTime?      @map("revoked_at") @db.Timestamptz(0)
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade, map: "fk_sessions_user_id")
+  refreshTokens RefreshToken[]
+
+  @@index([userId], map: "ix_sessions_user_id")
+  @@map("sessions")
+}
+
+model RefreshToken {
+  id           Int       @id @default(autoincrement())
+  sessionId    String    @map("session_id") @db.Uuid
+  tokenHash    String    @unique(map: "uq_refresh_tokens_token_hash") @map("token_hash") @db.Char(64)
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz(0)
+  revokedAt    DateTime? @map("revoked_at") @db.Timestamptz(0)
+  replacedById Int?      @map("replaced_by_id")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(0)
+  session      Session   @relation(fields: [sessionId], references: [id], onDelete: Cascade, map: "fk_refresh_tokens_session_id")
+
+  @@index([sessionId], map: "ix_refresh_tokens_session_id")
+  @@map("refresh_tokens")
+}
