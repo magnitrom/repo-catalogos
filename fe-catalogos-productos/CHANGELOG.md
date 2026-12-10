@@ -27,6 +27,8 @@ Todos los cambios notables del Front se documentan aquí. El formato sigue
   exponga sus endpoints.
 - Ejemplos de formato en los campos de correo, contraseña, descripción y código UPC; la etiqueta
   visible se mantiene (HU-02, HU-03).
+- Favicon a partir del logo: `favicon.ico` (16, 32 y 48 px), `icon.svg` dibujado sobre una
+  cuadrícula de 16 px para que las barras se vean nítidas, y `apple-icon.png` de 180 px.
 
 ### Cambiado
 
