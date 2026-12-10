@@ -7,12 +7,14 @@ import {
   writeSidebarCollapsed,
 } from '@/lib/preferences/sidebar';
 
+const SERVER_COLLAPSED = () => false;
+
 /** Barra lateral contraída o no (D-11). En el servidor se pinta expandida. */
 export function useSidebarCollapsed() {
   const collapsed = useSyncExternalStore(
     subscribeSidebarCollapsed,
     readSidebarCollapsed,
-    () => false,
+    SERVER_COLLAPSED,
   );
   const toggle = useCallback(() => writeSidebarCollapsed(!readSidebarCollapsed()), []);
   return [collapsed, toggle] as const;

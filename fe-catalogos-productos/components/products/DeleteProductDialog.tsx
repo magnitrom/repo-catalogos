@@ -1,13 +1,15 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { ProductName, UpcCode } from '@/components/ui/atoms/Chips';
 import { Alert } from '@/components/ui/molecules/Alert';
 import { ConfirmDialog } from '@/components/ui/organisms/Dialog';
 import { useToast } from '@/components/ui/organisms/ToastProvider';
-import * as api from '@/lib/api/client';
-import { describeError } from '@/lib/api/errors';
-import type { Product } from '@/lib/contracts/types';
+import type { Product } from '@/core/products/domain/product';
+import { useDescribeError } from '@/hooks/useDescribeError';
+import type { ErrorDescription } from '@/hooks/useDescribeError';
+import { useServices } from '@/lib/services/ServicesProvider';
 
 interface Props {
   product: Product | null;
@@ -17,17 +19,20 @@ interface Props {
 
 /** Confirmación y `DELETE /products/:id` (ADR-010). Nunca por enlace GET. */
 export function DeleteProductDialog({ product, onClose, onDeleted }: Props) {
+  const t = useTranslations('deleteProduct');
+  const { products } = useServices();
+  const describeError = useDescribeError();
   const notify = useToast();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<{ message: string; requestId?: string } | null>(null);
+  const [error, setError] = useState<ErrorDescription | null>(null);
 
   async function confirm() {
     if (!product) return;
     setBusy(true);
     setError(null);
     try {
-      await api.deleteProduct(product.id);
-      notify('Producto eliminado');
+      await products.deleteProduct(product.id);
+      notify(t('done'));
       onDeleted(product);
     } catch (e) {
       setError(describeError(e));
@@ -39,8 +44,8 @@ export function DeleteProductDialog({ product, onClose, onDeleted }: Props) {
   return (
     <ConfirmDialog
       open={product !== null}
-      title="¿Eliminar este producto?"
-      confirmLabel="Eliminar producto"
+      title={t('title')}
+      confirmLabel={t('confirm')}
       busy={busy}
       onConfirm={confirm}
       onCancel={() => {
@@ -56,9 +61,9 @@ export function DeleteProductDialog({ product, onClose, onDeleted }: Props) {
           <UpcCode value={product.upcCode} className="text-sm text-muted" />
         </div>
       )}
-      <p className="text-[15px] text-ink-2">Se borra de forma definitiva y no se puede deshacer.</p>
+      <p className="text-[15px] text-ink-2">{t('body')}</p>
       {error && (
-        <Alert tone="danger" title="No se pudo eliminar el producto." requestId={error.requestId}>
+        <Alert tone="danger" title={t('failed')} requestId={error.requestId}>
           {error.message}
         </Alert>
       )}

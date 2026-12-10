@@ -7,11 +7,12 @@
     "build": "next build",
     "start": "next start -p 3001",
     "lint": "eslint --max-warnings 0",
-    "format": "prettier --write \"app/**/*.{ts,tsx,css}\" \"components/**/*.{ts,tsx,css}\" \"lib/**/*.ts\" \"hooks/**/*.ts\""
+    "format": "prettier --write \"app/**/*.{ts,tsx,css}\" \"components/**/*.{ts,tsx,css}\" \"lib/**/*.{ts,tsx}\" \"hooks/**/*.ts\" \"core/**/*.ts\" \"common/**/*.{ts,json}\""
   },
   "dependencies": {
     "@hookform/resolvers": "7.0.13",
     "next": "16.5.1",
+    "next-intl": "4.17.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-hook-form": "7.93.0",

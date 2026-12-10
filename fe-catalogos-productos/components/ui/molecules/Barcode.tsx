@@ -1,42 +1,37 @@
-import { UPC_PATTERN, groupUpc } from '@/lib/format/upc';
+import { useTranslations } from 'next-intl';
+import { BarcodeGeometry as G, UPC_A_GUARD, UPC_A_LEFT_PATTERNS } from '@/common/constants';
+import { groupUpc, isUpc } from '@/common/utils';
 
-// Codificación UPC-A: patrones L a la izquierda y su complemento R a la derecha.
-const L = [
-  '0001101',
-  '0011001',
-  '0010011',
-  '0111101',
-  '0100011',
-  '0110001',
-  '0101111',
-  '0111011',
-  '0110111',
-  '0001011',
-];
-const R = L.map((s) => [...s].map((b) => (b === '1' ? '0' : '1')).join(''));
-const QUIET = 9;
+const ON = '1';
+const OFF = '0';
+const L = UPC_A_LEFT_PATTERNS;
+const R = L.map((s) => [...s].map((b) => (b === ON ? OFF : ON)).join(''));
+/** Dígitos de cada mitad del UPC-A. */
+const HALF = 6;
+
+const isLong = (bit: number) => G.LongBarRanges.some(([from, to]) => bit >= from && bit < to);
 
 function bars(upc: string): { x: number; w: number; long: boolean }[] {
   const d = [...upc].map(Number);
   const bits =
-    '101' +
+    UPC_A_GUARD.Side +
     d
-      .slice(0, 6)
+      .slice(0, HALF)
       .map((x) => L[x])
       .join('') +
-    '01010' +
+    UPC_A_GUARD.Middle +
     d
-      .slice(6)
+      .slice(HALF)
       .map((x) => R[x])
       .join('') +
-    '101';
+    UPC_A_GUARD.Side;
   const out: { x: number; w: number; long: boolean }[] = [];
   for (let i = 0; i < bits.length; i++) {
-    if (bits[i] !== '1') continue;
+    if (bits[i] !== ON) continue;
     let w = 1;
-    while (bits[i + w] === '1') w++;
+    while (bits[i + w] === ON) w++;
     // Guardas y dígitos de los extremos llevan barras largas, como en la etiqueta impresa.
-    out.push({ x: i, w, long: i < 10 || (i >= 45 && i < 50) || i >= 85 });
+    out.push({ x: i, w, long: isLong(i) });
     i += w - 1;
   }
   return out;
@@ -47,61 +42,63 @@ function bars(upc: string): { x: number; w: number; long: boolean }[] {
  * mínima en píxeles. Con un código incompleto no dibuja nada.
  */
 export function Barcode({ upc, module = 3 }: { upc: string; module?: number }) {
-  if (!UPC_PATTERN.test(upc)) return null;
+  const t = useTranslations('shelfLabel');
+  if (!isUpc(upc)) return null;
   const m = module;
-  const hb = 26 * m;
-  const width = (95 + 2 * QUIET) * m;
-  const height = hb + 8 * m;
-  const y = hb + 6.9 * m;
+  const hb = G.BarHeight * m;
+  const width = (G.TotalModules + 2 * G.QuietZone) * m;
+  const height = hb + G.TotalHeightExtra * m;
+  const y = hb + G.TextBaseline * m;
+  const x = (offset: number) => (G.QuietZone + offset) * m;
   return (
     <svg
       width={width}
       height={height}
       viewBox={`0 0 ${width} ${height}`}
       role="img"
-      aria-label={`Código de barras ${groupUpc(upc)}`}
+      aria-label={t('barcodeLabel', { upc: groupUpc(upc) })}
       className="mx-auto block max-w-full"
     >
       <g fill="currentColor">
         {bars(upc).map((b) => (
           <rect
             key={b.x}
-            x={(QUIET + b.x) * m}
+            x={x(b.x)}
             y={0}
             width={b.w * m}
-            height={b.long ? hb + 4.5 * m : hb}
+            height={b.long ? hb + G.LongBarExtra * m : hb}
           />
         ))}
       </g>
       <g
         fill="currentColor"
-        fontSize={6.4 * m}
-        fontWeight={550}
-        style={{ fontVariantNumeric: 'tabular-nums' }}
+        fontSize={G.FontSize * m}
+        fontWeight={G.FontWeight}
+        className="tabular-nums"
       >
-        <text x={(QUIET - 1.5) * m} y={y} textAnchor="end">
+        <text x={x(G.TextX.First)} y={y} textAnchor="end">
           {upc[0]}
         </text>
         <text
-          x={(QUIET + 27.5) * m}
+          x={x(G.TextX.LeftGroup)}
           y={y}
           textAnchor="middle"
-          textLength={27 * m}
+          textLength={G.GroupTextLength * m}
           lengthAdjust="spacing"
         >
-          {upc.slice(1, 6)}
+          {upc.slice(1, HALF)}
         </text>
         <text
-          x={(QUIET + 67.5) * m}
+          x={x(G.TextX.RightGroup)}
           y={y}
           textAnchor="middle"
-          textLength={27 * m}
+          textLength={G.GroupTextLength * m}
           lengthAdjust="spacing"
         >
-          {upc.slice(6, 11)}
+          {upc.slice(HALF, -1)}
         </text>
-        <text x={(QUIET + 96.5) * m} y={y} textAnchor="start">
-          {upc[11]}
+        <text x={x(G.TextX.Last)} y={y} textAnchor="start">
+          {upc.at(-1)}
         </text>
       </g>
     </svg>

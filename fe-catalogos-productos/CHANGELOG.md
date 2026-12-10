@@ -13,7 +13,6 @@ Todos los cambios notables del Front se documentan aquí. El formato sigue
 - Registro de decisiones de arquitectura con 9 ADR sobre las diferencias con el enunciado
   (`docs/adr/`).
 - Línea gráfica y mock de pantallas aprobados (`docs/design/mockups.html`).
-- ADR-018: listado de usuarios para el administrador (`GET /users`, permiso `users:read`).
 - Pantalla de inicio de sesión con validación por campo, mostrar u ocultar la contraseña y aviso de
   sesión vencida (HU-03).
 - Marco de la aplicación: barra lateral contraíble, encabezado con buscador y menú de usuario con
@@ -21,10 +20,16 @@ Todos los cambios notables del Front se documentan aquí. El formato sigue
 - Catálogo en columnas: categoría, subcategoría y productos, con la selección en la URL (HU-02).
 - Listado de productos con búsqueda por descripción o UPC, detalle con etiqueta de código de
   barras, alta y edición con vista previa, y eliminación con confirmación (HU-02).
-- Pantalla de usuarios: roles, permisos y restablecimiento de contraseña con la temporal mostrada
-  una sola vez (HU-03, ADR-018).
-- Datos de maquetación en `lib/api` con la firma y los errores del contrato, hasta que la API
-  exponga sus endpoints.
+- Conexión con la API real para iniciar y cerrar sesión, renovar la sesión ante un 401 y
+  reconstruirla al recargar (HU-03).
+- Cambio de contraseña: obligatorio al entrar con una contraseña temporal y disponible desde el menú
+  de la cuenta (HU-03).
+- Administración de usuarios: alta con contraseña temporal, cambio de rol, desactivar y reactivar,
+  y restablecer contraseña con la temporal mostrada una sola vez (HU-03).
+- Administración de roles: roles propios con sus permisos agrupados por recurso; los del sistema
+  solo se consultan (HU-03).
+- Catálogo y productos con datos de maquetación de la misma forma que el contrato, hasta que la API
+  los publique; se cambia con `NEXT_PUBLIC_CATALOG_SOURCE` (HU-01, HU-02).
 - Ejemplos de formato en los campos de correo, contraseña, descripción y código UPC; la etiqueta
   visible se mantiene (HU-02, HU-03).
 - Favicon a partir del logo: `favicon.ico` (16, 32 y 48 px), `icon.svg` dibujado sobre una
@@ -34,6 +39,9 @@ Todos los cambios notables del Front se documentan aquí. El formato sigue
 
 - Estilos con Tailwind CSS 4 sobre los tokens de la línea gráfica en lugar de CSS Modules (D-07).
 - Estructura en diseño atómico con grupos de rutas `(auth)` y `(app)` (D-08).
+- Consumo de servicios con arquitectura hexagonal por módulo en `core/` (D-13).
+- Todos los textos de pantalla centralizados en `common/i18n/messages/es.json` con next-intl (D-14).
+- Rutas, permisos, límites y demás valores compartidos centralizados en `common/` (D-15).
 
 ### Corregido
 

@@ -1,4 +1,4 @@
-import { cx } from '@/lib/format/class-names';
+import { cx } from '@/common/utils';
 
 /** Trazos de 24×24 de la línea gráfica: línea de 1.8, extremos redondeados. */
 const PATHS = {
@@ -83,6 +83,19 @@ const PATHS = {
     </>
   ),
   x: <path d="M6 6l12 12M18 6 6 18" />,
+  shield: (
+    <>
+      <path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6z" />
+      <path d="m9 12 2.2 2.2L15.5 10" />
+    </>
+  ),
+  more: <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth={3} />,
+  userPlus: (
+    <>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2.5 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6" />
+    </>
+  ),
 } as const;
 
 export type IconName = keyof typeof PATHS;

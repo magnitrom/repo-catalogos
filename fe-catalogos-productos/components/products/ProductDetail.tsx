@@ -1,7 +1,13 @@
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import type { ReactNode } from 'react';
+import { AppRoute, appPath } from '@/common/constants';
+import { HttpStatus, Permission } from '@/common/enums';
+import { cx } from '@/common/utils';
+import { isApiError } from '@/core/shared/domain/api-error';
 import { Button, ButtonLink } from '@/components/ui/atoms/Button';
 import { AisleChip, ProductName, UpcCode } from '@/components/ui/atoms/Chips';
 import { Skeleton } from '@/components/ui/atoms/Brand';
@@ -9,7 +15,6 @@ import { Icon } from '@/components/ui/atoms/Icon';
 import { PageHeader } from '@/components/ui/molecules/PageHeader';
 import { EmptyState, ErrorState } from '@/components/ui/molecules/States';
 import { useProduct } from '@/hooks/useProducts';
-import { ApiRequestError } from '@/lib/api/errors';
 import { useSession } from '@/lib/session/SessionProvider';
 import { AuditRecord } from './AuditRecord';
 import { DeleteProductDialog } from './DeleteProductDialog';
@@ -17,6 +22,7 @@ import { ShelfLabel } from './ShelfLabel';
 
 /** Detalle de producto (HU-02, HU-04). El manager ve lo mismo sin Editar ni Eliminar. */
 export function ProductDetail() {
+  const t = useTranslations();
   const { id } = useParams<{ id: string }>();
   const productId = Number(id);
   const router = useRouter();
@@ -27,50 +33,51 @@ export function ProductDetail() {
   if (product.status === 'loading') return <DetailSkeleton />;
 
   if (product.status === 'error') {
-    if (product.error instanceof ApiRequestError && product.error.status === 404) {
+    if (isApiError(product.error, HttpStatus.NotFound)) {
       return (
         <EmptyState
-          title="Este producto no existe"
+          title={t('productDetail.notFoundTitle')}
           action={
-            <ButtonLink href="/products" variant="secondary" size="sm">
-              Volver a productos
+            <ButtonLink href={AppRoute.Products} variant="secondary" size="sm">
+              {t('productDetail.backToList')}
             </ButtonLink>
           }
         >
-          Puede que se haya eliminado. Búscalo en el listado.
+          {t('productDetail.notFoundBody')}
         </EmptyState>
       );
     }
     return (
       <ErrorState
         error={product.error}
-        title="No se pudo cargar el producto."
+        title={t('productDetail.loadFailed')}
         onRetry={product.reload}
       />
     );
   }
 
   const p = product.data;
-  const name = p.upcDescription ?? `Producto ${p.id}`;
+  const fallback = t('products.fallbackName', { id: p.id });
+  const name = p.upcDescription ?? fallback;
 
   return (
     <>
       <PageHeader
-        crumbs={[{ label: 'Productos', href: '/products' }, { label: name }]}
+        crumbs={[{ label: t('products.title'), href: AppRoute.Products }, { label: name }]}
         title={<ProductName description={p.upcDescription} />}
-        lede={`Producto ${p.id}`}
+        lede={fallback}
         actions={
           <>
-            {can('products:update') && (
-              <ButtonLink href={`/products/${p.id}/edit`} variant="secondary">
+            {can(Permission.ProductsUpdate) && (
+              <ButtonLink href={appPath.editProduct(p.id)} variant="secondary">
                 <Icon name="pencil" />
-                Editar
+                {t('common.edit')}
               </ButtonLink>
             )}
-            {can('products:delete') && (
+            {can(Permission.ProductsDelete) && (
               <Button variant="secondary" destructive onClick={() => setConfirming(true)}>
                 <Icon name="trash" />
-                Eliminar
+                {t('common.delete')}
               </Button>
             )}
           </>
@@ -79,20 +86,20 @@ export function ProductDetail() {
       <div className="grid items-start gap-8 lg:grid-cols-[1fr_400px]">
         <div>
           <dl className="grid overflow-hidden rounded-panel border border-line bg-surface sm:grid-cols-[180px_1fr]">
-            <DetailRow label="Descripción">
+            <DetailRow label={t('productDetail.description')}>
               <ProductName description={p.upcDescription} />
             </DetailRow>
-            <DetailRow label="Código UPC">
+            <DetailRow label={t('productDetail.upcCode')}>
               <UpcCode value={p.upcCode} />
             </DetailRow>
-            <DetailRow label="Categoría">
+            <DetailRow label={t('productDetail.category')}>
               <AisleChip code={p.categoryCode} />
             </DetailRow>
-            <DetailRow label="Subcategoría" last>
+            <DetailRow label={t('productDetail.subcategory')} last>
               {p.subCategoryCode}
             </DetailRow>
           </dl>
-          <h2 className="type-section mt-7 mb-3">Registro</h2>
+          <h2 className="type-section mt-7 mb-3">{t('productDetail.record')}</h2>
           <AuditRecord product={p} />
         </div>
         <ShelfLabel
@@ -105,7 +112,7 @@ export function ProductDetail() {
       <DeleteProductDialog
         product={confirming ? p : null}
         onClose={() => setConfirming(false)}
-        onDeleted={() => router.replace('/products')}
+        onDeleted={() => router.replace(AppRoute.Products)}
       />
     </>
   );
@@ -117,18 +124,21 @@ function DetailRow({
   last,
 }: {
   label: string;
-  children: React.ReactNode;
+  children: ReactNode;
   last?: boolean;
 }) {
-  const border = last ? '' : 'border-b border-line';
+  const border = !last && 'border-b border-line';
   return (
     <>
       <dt
-        className={`px-5 pt-3.5 text-sm font-semibold text-muted sm:py-3.5 ${border} max-sm:border-b-0`}
+        className={cx(
+          'px-5 pt-3.5 text-sm font-semibold text-muted sm:py-3.5 max-sm:border-b-0',
+          border,
+        )}
       >
         {label}
       </dt>
-      <dd className={`px-5 pt-1 pb-3.5 font-[550] sm:py-3.5 ${border}`}>{children}</dd>
+      <dd className={cx('px-5 pt-1 pb-3.5 font-[550] sm:py-3.5', border)}>{children}</dd>
     </>
   );
 }

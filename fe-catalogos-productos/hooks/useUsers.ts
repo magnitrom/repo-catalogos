@@ -1,9 +1,10 @@
 'use client';
 
-import * as api from '@/lib/api/client';
+import { useServices } from '@/lib/services/ServicesProvider';
 import { useAsync } from './useAsync';
 
-/** `GET /users` (ADR-018). */
+/** `GET /users`. */
 export function useUsers() {
-  return useAsync(() => api.getUsers(), []);
+  const { users } = useServices();
+  return useAsync(() => users.listUsers(), [users]);
 }

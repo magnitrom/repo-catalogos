@@ -1,26 +1,29 @@
 'use client';
 
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { usePathname } from 'next/navigation';
-import { cx } from '@/lib/format/class-names';
+import { isRouteActive } from '@/common/constants';
+import { cx } from '@/common/utils';
 import { useSession } from '@/lib/session/SessionProvider';
 import { Icon } from '../atoms/Icon';
-import { NAV_ITEMS, isActive } from './navigation';
+import { NAV_ITEMS } from './navigation';
 
 /** En móvil la navegación pasa a una barra inferior con objetivos táctiles de 44 px o más. */
 export function MobileTabBar() {
+  const t = useTranslations('nav');
   const pathname = usePathname();
   const { can } = useSession();
   const items = NAV_ITEMS.filter((item) => can(item.permission));
 
   return (
     <nav
-      aria-label="Principal"
+      aria-label={t('main')}
       className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       <ul className="grid h-16" style={{ gridTemplateColumns: `repeat(${items.length}, 1fr)` }}>
         {items.map((item) => {
-          const active = isActive(pathname, item.href);
+          const active = isRouteActive(pathname, item.href);
           return (
             <li key={item.href}>
               <Link
@@ -32,7 +35,7 @@ export function MobileTabBar() {
                 )}
               >
                 <Icon name={item.icon} />
-                {item.label}
+                {t(item.labelKey)}
               </Link>
             </li>
           );

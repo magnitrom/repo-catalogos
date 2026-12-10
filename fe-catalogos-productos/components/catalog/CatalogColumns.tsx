@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { ButtonLink } from '@/components/ui/atoms/Button';
 import { ProductName, UpcCode, aisleColor } from '@/components/ui/atoms/Chips';
@@ -12,11 +13,10 @@ import type { Crumb } from '@/components/ui/molecules/PageHeader';
 import { ErrorState } from '@/components/ui/molecules/States';
 import { useCategories, useSubcategories } from '@/hooks/useCatalog';
 import { useProducts } from '@/hooks/useProducts';
-import { cx } from '@/lib/format/class-names';
-import { formatUtcDate } from '@/lib/format/date';
+import { AppRoute, DEFAULT_LOCALE, appPath } from '@/common/constants';
+import { Permission, QueryParam } from '@/common/enums';
+import { cx, formatUtcDate } from '@/common/utils';
 import { useSession } from '@/lib/session/SessionProvider';
-
-const CATALOG = '/catalog';
 
 /**
  * Catálogo en tres columnas: categoría → subcategoría → productos (HU-01). La selección vive en la
@@ -24,9 +24,10 @@ const CATALOG = '/catalog';
  * pantalla.
  */
 export function CatalogColumns() {
+  const t = useTranslations('catalog');
   const params = useSearchParams();
-  const category = params.get('category') ?? undefined;
-  const subcategory = params.get('subcategory') ?? undefined;
+  const category = params.get(QueryParam.Category) ?? undefined;
+  const subcategory = params.get(QueryParam.Subcategory) ?? undefined;
   const { can } = useSession();
 
   const categories = useCategories();
@@ -37,11 +38,13 @@ export function CatalogColumns() {
   const inCategory = (code: string) => all.filter((p) => p.categoryCode === code).length;
   const inSub = (code: string) => all.filter((p) => p.subCategoryCode === code).length;
   const shown = subcategory ? all.filter((p) => p.subCategoryCode === subcategory) : [];
-  shown.sort((a, b) => (a.upcDescription ?? '').localeCompare(b.upcDescription ?? '', 'es'));
+  shown.sort((a, b) =>
+    (a.upcDescription ?? '').localeCompare(b.upcDescription ?? '', DEFAULT_LOCALE),
+  );
 
   const level = subcategory ? 3 : category ? 2 : 1;
-  const crumbs: Crumb[] = [{ label: 'Catálogo', href: CATALOG }];
-  if (category) crumbs.push({ label: category, href: `${CATALOG}?category=${category}` });
+  const crumbs: Crumb[] = [{ label: t('title'), href: AppRoute.Catalog }];
+  if (category) crumbs.push({ label: category, href: appPath.catalog(category) });
   if (subcategory) crumbs.push({ label: subcategory });
 
   const error = categories.error ?? products.error ?? subcategories.error;
@@ -51,17 +54,21 @@ export function CatalogColumns() {
     <>
       <PageHeader
         crumbs={level > 1 ? crumbs : undefined}
-        title="Catálogo"
+        title={t('title')}
         lede={
           products.data && categories.data
-            ? `${all.length} productos organizados en ${categories.data.length} categorías y ${totalSubs} subcategorías. Elige una categoría y luego una subcategoría para ver sus productos.`
-            : 'Elige una categoría y luego una subcategoría para ver sus productos.'
+            ? t('lede', {
+                products: all.length,
+                categories: categories.data.length,
+                subcategories: totalSubs,
+              })
+            : t('ledeLoading')
         }
       />
       {error ? (
         <ErrorState
           error={error}
-          title="No se pudo cargar el catálogo."
+          title={t('loadFailed')}
           onRetry={() => {
             categories.reload();
             products.reload();
@@ -71,7 +78,7 @@ export function CatalogColumns() {
       ) : (
         <div className="overflow-hidden rounded-panel border border-line bg-surface md:grid md:min-h-[470px] md:grid-cols-[250px_270px_1fr]">
           <Column
-            title="Categorías"
+            title={t('categories')}
             count={categories.data?.length}
             className={level === 1 ? 'block' : 'hidden md:block'}
           >
@@ -79,7 +86,7 @@ export function CatalogColumns() {
               categories.data.map((c) => (
                 <LevelRow
                   key={c.code}
-                  href={`${CATALOG}?category=${c.code}`}
+                  href={appPath.catalog(c.code)}
                   code={c.code}
                   color={aisleColor(c.code)}
                   count={inCategory(c.code)}
@@ -92,18 +99,18 @@ export function CatalogColumns() {
           </Column>
 
           <Column
-            title={category ? `Subcategorías de ${category}` : 'Subcategorías'}
+            title={category ? t('subcategoriesOf', { category }) : t('subcategories')}
             count={category ? subcategories.data?.length : undefined}
-            back={level === 2 ? { href: CATALOG, label: 'Categorías' } : undefined}
+            back={level === 2 ? { href: AppRoute.Catalog, label: t('categories') } : undefined}
             className={cx(level === 2 ? 'block' : 'hidden md:block', 'md:border-l md:border-line')}
           >
             {!category ? (
-              <ColumnHint>Elige una categoría.</ColumnHint>
+              <ColumnHint>{t('pickCategory')}</ColumnHint>
             ) : subcategories.data && products.data ? (
               subcategories.data.map((s) => (
                 <LevelRow
                   key={s.code}
-                  href={`${CATALOG}?category=${category}&subcategory=${s.code}`}
+                  href={appPath.catalog(category, s.code)}
                   code={s.code}
                   color={aisleColor(category)}
                   count={inSub(s.code)}
@@ -116,29 +123,27 @@ export function CatalogColumns() {
           </Column>
 
           <Column
-            title={subcategory ? `Productos en ${subcategory}` : 'Productos'}
+            title={subcategory ? t('productsIn', { subcategory }) : t('products')}
             count={subcategory ? shown.length : undefined}
             back={
               level === 3 && category
-                ? { href: `${CATALOG}?category=${category}`, label: category }
+                ? { href: appPath.catalog(category), label: category }
                 : undefined
             }
             className={cx(level === 3 ? 'block' : 'hidden md:block', 'md:border-l md:border-line')}
           >
             {!subcategory ? (
-              <ColumnHint>Elige una subcategoría para ver sus productos.</ColumnHint>
+              <ColumnHint>{t('pickSubcategory')}</ColumnHint>
             ) : !products.data ? (
               <RowsSkeleton rows={6} />
             ) : shown.length === 0 ? (
               <div className="px-5 py-10 text-center">
-                <p className="font-bold">{subcategory} no tiene productos</p>
-                <p className="mt-1 text-sm text-muted">
-                  Crea el primero o elige otra subcategoría.
-                </p>
-                {can('products:create') && (
-                  <ButtonLink href="/products/new" size="sm" className="mt-3.5">
+                <p className="font-bold">{t('emptyTitle', { subcategory })}</p>
+                <p className="mt-1 text-sm text-muted">{t('emptyBody')}</p>
+                {can(Permission.ProductsCreate) && (
+                  <ButtonLink href={AppRoute.NewProduct} size="sm" className="mt-3.5">
                     <Icon name="plus" />
-                    Nuevo producto
+                    {t('newProduct')}
                   </ButtonLink>
                 )}
               </div>
@@ -147,7 +152,7 @@ export function CatalogColumns() {
                 {shown.map((p) => (
                   <li key={p.id} className="border-b border-line last:border-b-0">
                     <Link
-                      href={`/products/${p.id}`}
+                      href={appPath.product(p.id)}
                       className="focus-ring grid gap-x-5 gap-y-0.5 px-5 py-2.5 text-sm hover:bg-surface-2 sm:grid-cols-[1fr_auto_auto] sm:items-center"
                     >
                       <span className="font-semibold">
@@ -155,7 +160,7 @@ export function CatalogColumns() {
                       </span>
                       <UpcCode value={p.upcCode} />
                       <span className="text-[13px] text-muted tabular-nums">
-                        Alta {formatUtcDate(p.dateAdded)}
+                        {t('addedOn', { date: formatUtcDate(p.dateAdded) })}
                       </span>
                     </Link>
                   </li>
@@ -215,6 +220,7 @@ function LevelRow({
   count: number;
   selected: boolean;
 }) {
+  const t = useTranslations('catalog');
   return (
     <Link
       href={href}
@@ -227,8 +233,8 @@ function LevelRow({
       <span aria-hidden="true" className={cx('my-2.5 self-stretch rounded-[2px]', color)} />
       <span className="text-[15px] font-[650] tracking-[0.02em]">{code}</span>
       <span className="text-[13px] text-muted tabular-nums">
-        {count}
-        <span className="sr-only"> productos</span>
+        <span aria-hidden="true">{count}</span>
+        <span className="sr-only">{t('productCount', { count })}</span>
       </span>
       <Icon name="chevron" className={cx('size-4', selected ? 'text-ink' : 'text-muted')} />
     </Link>

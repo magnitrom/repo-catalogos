@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import { cx } from '@/lib/format/class-names';
+import { cx } from '@/common/utils';
 import { Icon } from './Icon';
 
 const CONTROL = cx(

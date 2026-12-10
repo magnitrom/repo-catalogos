@@ -1,55 +1,51 @@
 'use client';
 
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { AppRoute } from '@/common/constants';
+import { Permission, QueryParam } from '@/common/enums';
 import { Button, ButtonLink } from '@/components/ui/atoms/Button';
 import { Icon } from '@/components/ui/atoms/Icon';
 import { PageHeader } from '@/components/ui/molecules/PageHeader';
 import { EmptyState, ErrorState } from '@/components/ui/molecules/States';
 import { useProducts } from '@/hooks/useProducts';
-import type { Product } from '@/lib/contracts/types';
-import { filterProducts } from '@/lib/format/search';
+import type { Product } from '@/core/products/domain/product';
+import { filterProducts } from '@/core/products/domain/product';
 import { useSession } from '@/lib/session/SessionProvider';
 import { DeleteProductDialog } from './DeleteProductDialog';
 import { ProductTable, ProductTableSkeleton } from './ProductTable';
 
 /** Listado de productos (HU-02 admin, HU-04 manager), con el filtro del encabezado (`?q=`). */
 export function ProductsScreen() {
+  const t = useTranslations('products');
   const { can } = useSession();
   const router = useRouter();
-  const q = useSearchParams().get('q') ?? '';
+  const q = useSearchParams().get(QueryParam.Search) ?? '';
   const products = useProducts();
   const [toDelete, setToDelete] = useState<Product | null>(null);
 
-  const canCreate = can('products:create');
+  const canCreate = can(Permission.ProductsCreate);
   const all = products.data ?? [];
   const shown = filterProducts(all, q).sort((a, b) => a.id - b.id);
 
   return (
     <>
       <PageHeader
-        title="Productos"
-        lede={
-          canCreate
-            ? 'Todos los productos del catálogo. Abre uno para ver su detalle.'
-            : 'Todos los productos del catálogo. Tu rol permite consultarlos.'
-        }
+        title={t('title')}
+        lede={canCreate ? t('ledeEditor') : t('ledeReader')}
         actions={
           canCreate && (
-            <ButtonLink href="/products/new">
+            <ButtonLink href={AppRoute.NewProduct}>
               <Icon name="plus" />
-              Nuevo producto
+              {t('new')}
             </ButtonLink>
           )
         }
       />
 
       {products.status === 'error' ? (
-        <ErrorState
-          error={products.error}
-          title="No se pudo cargar el listado."
-          onRetry={products.reload}
-        />
+        <ErrorState error={products.error} title={t('loadFailed')} onRetry={products.reload} />
       ) : products.status === 'loading' ? (
         <ProductTableSkeleton />
       ) : (
@@ -57,45 +53,43 @@ export function ProductsScreen() {
           <div className="mb-3.5 flex min-h-9 items-center justify-between gap-3">
             <p className="text-sm text-muted tabular-nums" aria-live="polite">
               {q
-                ? `${shown.length} de ${all.length} productos para «${q}»`
-                : `${all.length} productos`}
+                ? t('countFiltered', { shown: shown.length, total: all.length, query: q })
+                : t('count', { total: all.length })}
             </p>
             {q && (
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => router.replace('/products', { scroll: false })}
+                onClick={() => router.replace(AppRoute.Products, { scroll: false })}
               >
                 <Icon name="x" />
-                Limpiar búsqueda
+                {t('clearSearch')}
               </Button>
             )}
           </div>
           {shown.length === 0 ? (
             q ? (
-              <EmptyState title={`Ningún producto coincide con «${q}»`}>
-                Prueba con otra palabra o con los dígitos del UPC.
-              </EmptyState>
+              <EmptyState title={t('noMatchTitle', { query: q })}>{t('noMatchBody')}</EmptyState>
             ) : (
               <EmptyState
-                title="El catálogo no tiene productos"
+                title={t('emptyTitle')}
                 action={
                   canCreate && (
-                    <ButtonLink href="/products/new" size="sm">
+                    <ButtonLink href={AppRoute.NewProduct} size="sm">
                       <Icon name="plus" />
-                      Nuevo producto
+                      {t('new')}
                     </ButtonLink>
                   )
                 }
               >
-                Carga el CSV inicial con <code>npm run db:load</code> en la API o crea el primero.
+                {t.rich('emptyBody', { code: (chunks) => <code>{chunks}</code> })}
               </EmptyState>
             )
           ) : (
             <ProductTable
               products={shown}
-              canUpdate={can('products:update')}
-              canDelete={can('products:delete')}
+              canUpdate={can(Permission.ProductsUpdate)}
+              canDelete={can(Permission.ProductsDelete)}
               onDelete={setToDelete}
             />
           )}

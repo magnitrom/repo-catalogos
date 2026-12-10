@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { Icon } from '../atoms/Icon';
 
@@ -17,11 +18,12 @@ interface FieldProps {
  * `aria-describedby={describedBy(id, …)}` para que el lector de pantalla lea el error.
  */
 export function Field({ id, label, optional, aside, help, error, children }: FieldProps) {
+  const t = useTranslations('common');
   return (
     <div className="grid content-start gap-1.5">
       <div className="flex items-baseline justify-between gap-3">
         <label htmlFor={id} className="text-sm font-[650]">
-          {label} {optional && <span className="font-normal text-muted">(opcional)</span>}
+          {label} {optional && <span className="font-normal text-muted">{t('optional')}</span>}
         </label>
         {aside && <span className="text-[13px] text-muted tabular-nums">{aside}</span>}
       </div>

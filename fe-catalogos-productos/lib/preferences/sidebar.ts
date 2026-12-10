@@ -1,30 +1,29 @@
+import { BrowserEvent, SIDEBAR_COLLAPSE_BELOW_PX, StorageKey } from '@/common/constants';
+
 /**
  * Preferencia de interfaz: barra lateral contraída (D-11). Es el único módulo que toca
  * `localStorage`; nunca guarda datos de sesión.
  */
 
-const KEY = 'catalogo-upc.sidebar-collapsed';
-const EVENT = 'catalogo-upc:sidebar';
-/** Por debajo de este ancho la barra empieza contraída si no hay preferencia guardada. */
-const COLLAPSE_BELOW_PX = 1024;
+const STORAGE_EVENT = 'storage';
 
 export function readSidebarCollapsed(): boolean {
-  const stored = window.localStorage.getItem(KEY);
-  if (stored === null) return window.innerWidth < COLLAPSE_BELOW_PX;
-  return stored === 'true';
+  const stored = window.localStorage.getItem(StorageKey.SidebarCollapsed);
+  if (stored === null) return window.innerWidth < SIDEBAR_COLLAPSE_BELOW_PX;
+  return stored === String(true);
 }
 
 export function writeSidebarCollapsed(collapsed: boolean): void {
-  window.localStorage.setItem(KEY, String(collapsed));
-  window.dispatchEvent(new Event(EVENT));
+  window.localStorage.setItem(StorageKey.SidebarCollapsed, String(collapsed));
+  window.dispatchEvent(new Event(BrowserEvent.SidebarChanged));
 }
 
 /** Avisa cuando cambia la preferencia, en esta pestaña o en otra. */
 export function subscribeSidebarCollapsed(onChange: () => void): () => void {
-  window.addEventListener(EVENT, onChange);
-  window.addEventListener('storage', onChange);
+  window.addEventListener(BrowserEvent.SidebarChanged, onChange);
+  window.addEventListener(STORAGE_EVENT, onChange);
   return () => {
-    window.removeEventListener(EVENT, onChange);
-    window.removeEventListener('storage', onChange);
+    window.removeEventListener(BrowserEvent.SidebarChanged, onChange);
+    window.removeEventListener(STORAGE_EVENT, onChange);
   };
 }

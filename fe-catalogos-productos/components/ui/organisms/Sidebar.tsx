@@ -1,27 +1,30 @@
 'use client';
 
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { usePathname } from 'next/navigation';
 import { useSidebarCollapsed } from '@/hooks/useSidebarCollapsed';
-import { cx } from '@/lib/format/class-names';
+import { AppRoute, isRouteActive } from '@/common/constants';
+import { cx } from '@/common/utils';
 import { useSession } from '@/lib/session/SessionProvider';
 import { BrandMark, Wordmark } from '../atoms/Brand';
 import { Icon } from '../atoms/Icon';
-import { NAV_ITEMS, isActive } from './navigation';
+import { NAV_ITEMS } from './navigation';
 
 /**
  * Barra lateral fija con la navegación por permiso. Se contrae a solo iconos; el nombre de cada
  * enlace queda como título y para lectores de pantalla (D-11).
  */
 export function Sidebar() {
+  const t = useTranslations();
   const pathname = usePathname();
   const { can } = useSession();
   const [collapsed, toggle] = useSidebarCollapsed();
-  const toggleLabel = collapsed ? 'Expandir menú' : 'Contraer menú';
+  const toggleLabel = collapsed ? t('nav.expand') : t('nav.collapse');
 
   return (
     <aside
-      aria-label="Navegación"
+      aria-label={t('nav.navigation')}
       className={cx(
         'sticky top-0 hidden h-dvh shrink-0 flex-col bg-ink px-3 pt-5 pb-3 text-white md:flex',
         collapsed ? 'w-[72px]' : 'w-64',
@@ -34,8 +37,8 @@ export function Sidebar() {
         )}
       >
         <Link
-          href="/catalog"
-          aria-label="Catálogo UPC, ir al catálogo"
+          href={AppRoute.Catalog}
+          aria-label={t('app.goHome')}
           className="focus-ring-dark inline-flex items-center gap-2.5 rounded-control"
         >
           <BrandMark size={28} inverted />
@@ -52,16 +55,17 @@ export function Sidebar() {
           <Icon name="panel" />
         </button>
       </div>
-      <nav aria-label="Principal">
+      <nav aria-label={t('nav.main')}>
         <ul className="grid gap-0.5">
           {NAV_ITEMS.filter((item) => can(item.permission)).map((item) => {
-            const active = isActive(pathname, item.href);
+            const active = isRouteActive(pathname, item.href);
+            const label = t(`nav.${item.labelKey}`);
             return (
               <li key={item.href}>
                 <Link
                   href={item.href}
                   aria-current={active ? 'page' : undefined}
-                  title={collapsed ? item.label : undefined}
+                  title={collapsed ? label : undefined}
                   className={cx(
                     'focus-ring-dark flex h-11 items-center gap-3 rounded-control text-[15px] font-semibold transition-colors duration-150',
                     collapsed ? 'justify-center' : 'px-3',
@@ -71,7 +75,7 @@ export function Sidebar() {
                   )}
                 >
                   <Icon name={item.icon} />
-                  <span className={collapsed ? 'sr-only' : undefined}>{item.label}</span>
+                  <span className={collapsed ? 'sr-only' : undefined}>{label}</span>
                 </Link>
               </li>
             );

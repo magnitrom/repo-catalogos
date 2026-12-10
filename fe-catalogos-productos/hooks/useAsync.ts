@@ -10,7 +10,7 @@ export type AsyncState<T> =
 const LOADING = { status: 'loading', data: undefined, error: undefined } as const;
 
 /**
- * Ejecuta una petición de `lib/api` y expone los estados explícitos de la gobernanza: cargando,
+ * Ejecuta un caso de uso de `core` y expone los estados explícitos de la gobernanza: cargando,
  * éxito o error. `reload` vuelve a pedir los datos (por ejemplo, tras eliminar).
  */
 export function useAsync<T>(load: () => Promise<T>, deps: unknown[]) {

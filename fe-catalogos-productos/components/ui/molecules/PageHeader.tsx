@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { Icon } from '../atoms/Icon';
 
@@ -16,11 +17,12 @@ interface PageHeaderProps {
 
 /** Ruta, título de pantalla, entradilla y acciones principales a la derecha. */
 export function PageHeader({ title, lede, crumbs, actions }: PageHeaderProps) {
+  const t = useTranslations('nav');
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
       <div className="min-w-0">
         {crumbs && crumbs.length > 0 && (
-          <nav aria-label="Ruta" className="mb-2">
+          <nav aria-label={t('breadcrumb')} className="mb-2">
             <ol className="flex flex-wrap items-center gap-1.5 text-sm text-muted">
               {crumbs.map((c, i) => {
                 const last = i === crumbs.length - 1;

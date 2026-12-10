@@ -1,8 +1,8 @@
-import type { Metadata } from 'next';
 import { Suspense } from 'react';
+import { pageMetadata } from '@/common/i18n/metadata';
 import { ProductDetail } from '@/components/products/ProductDetail';
 
-export const metadata: Metadata = { title: 'Producto · Catálogo UPC' };
+export const generateMetadata = pageMetadata('product');
 
 export default function ProductPage() {
   return (

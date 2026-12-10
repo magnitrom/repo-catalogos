@@ -1,18 +1,12 @@
-import type { Permission, Role } from '@/lib/contracts/types';
-import { groupUpc } from '@/lib/format/upc';
-import { cx } from '@/lib/format/class-names';
-
-const AISLE_COLORS: Record<string, string> = {
-  BEB: 'bg-aisle-beb',
-  LAC: 'bg-aisle-lac',
-  SNK: 'bg-aisle-snk',
-  LIM: 'bg-aisle-lim',
-  PAN: 'bg-aisle-pan',
-};
+import { useTranslations } from 'next-intl';
+import { AISLE_COLORS, AISLE_COLOR_FALLBACK } from '@/common/constants';
+import { SystemRole } from '@/common/enums';
+import type { Permission } from '@/common/enums';
+import { cx, groupUpc } from '@/common/utils';
 
 /** Color de pasillo de una categoría; las desconocidas usan el neutro. */
 export function aisleColor(categoryCode: string): string {
-  return AISLE_COLORS[categoryCode] ?? 'bg-aisle-none';
+  return AISLE_COLORS[categoryCode] ?? AISLE_COLOR_FALLBACK;
 }
 
 /** Chip de pasillo: el color acompaña al código, nunca lo reemplaza. */
@@ -25,17 +19,24 @@ export function AisleChip({ code }: { code: string }) {
   );
 }
 
-const ROLE_LABEL: Record<Role, string> = { admin: 'Administrador', manager: 'Manager' };
+const isSystemRole = (role: string): role is SystemRole =>
+  (Object.values(SystemRole) as string[]).includes(role);
 
-export function RoleBadge({ role }: { role: Role }) {
+/**
+ * Rol de un usuario. Los del sistema tienen nombre traducido; para un rol propio se pasa `name`
+ * (el que devuelve `GET /roles`) o se muestra su código.
+ */
+export function RoleBadge({ role, name }: { role: string; name?: string }) {
+  const t = useTranslations('roleNames');
+  const label = name ?? (isSystemRole(role) ? t(role) : role);
   return (
     <span
       className={cx(
         'inline-flex h-6 items-center whitespace-nowrap rounded-full px-[9px] text-[12.5px] font-[650]',
-        role === 'admin' ? 'bg-ink text-white' : 'border border-ink text-ink',
+        role === SystemRole.Admin ? 'bg-ink text-white' : 'border border-ink text-ink',
       )}
     >
-      {ROLE_LABEL[role]}
+      {label}
     </span>
   );
 }
@@ -55,9 +56,10 @@ export function UpcCode({ value, className }: { value: string; className?: strin
 
 /** Descripción del producto; la vacía se muestra como tal, sin inventar texto (ADR-017). */
 export function ProductName({ description }: { description: string | null }) {
+  const t = useTranslations('products');
   return description ? (
     <>{description}</>
   ) : (
-    <span className="italic text-muted">Sin descripción</span>
+    <span className="italic text-muted">{t('noDescription')}</span>
   );
 }

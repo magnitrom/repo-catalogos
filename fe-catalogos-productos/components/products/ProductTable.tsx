@@ -1,12 +1,15 @@
 'use client';
 
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
+import { appPath } from '@/common/constants';
+import { cx, formatUtc } from '@/common/utils';
 import { Button, ButtonLink } from '@/components/ui/atoms/Button';
 import { AisleChip, ProductName, UpcCode } from '@/components/ui/atoms/Chips';
 import { Skeleton } from '@/components/ui/atoms/Brand';
 import { Icon } from '@/components/ui/atoms/Icon';
-import type { Product } from '@/lib/contracts/types';
-import { formatUtc } from '@/lib/format/date';
+import type { Product } from '@/core/products/domain/product';
 
 interface Props {
   products: Product[];
@@ -15,27 +18,27 @@ interface Props {
   onDelete: (product: Product) => void;
 }
 
-const nameOf = (p: Product) => p.upcDescription ?? `producto ${p.id}`;
-
 /**
  * Columnas del PDF (HU-02, HU-04): tabla en escritorio y lista de tarjetas en móvil. Las acciones
  * de escritura solo aparecen con su permiso; la API decide igual.
  */
 export function ProductTable({ products, canUpdate, canDelete, onDelete }: Props) {
+  const t = useTranslations();
+  const nameOf = (p: Product) => p.upcDescription ?? t('products.fallbackName', { id: p.id });
   return (
     <>
       <div className="hidden overflow-hidden rounded-panel border border-line bg-surface lg:block">
         <table className="w-full border-collapse text-sm">
           <thead>
             <tr className="bg-surface-2 text-left text-[13px] text-muted">
-              <Th>Descripción</Th>
-              <Th>UPC</Th>
-              <Th>Categoría</Th>
-              <Th>Subcategoría</Th>
-              <Th>Alta (UTC)</Th>
-              <Th>Modificación (UTC)</Th>
+              <Th>{t('products.columns.description')}</Th>
+              <Th>{t('products.columns.upc')}</Th>
+              <Th>{t('products.columns.category')}</Th>
+              <Th>{t('products.columns.subcategory')}</Th>
+              <Th>{t('products.columns.added')}</Th>
+              <Th>{t('products.columns.updated')}</Th>
               <Th className="text-right">
-                <span className="sr-only">Acciones</span>
+                <span className="sr-only">{t('common.actions')}</span>
               </Th>
             </tr>
           </thead>
@@ -62,21 +65,21 @@ export function ProductTable({ products, canUpdate, canDelete, onDelete }: Props
                   {canUpdate || canDelete ? (
                     <span className="inline-flex gap-1">
                       <ButtonLink
-                        href={`/products/${p.id}`}
+                        href={appPath.product(p.id)}
                         variant="ghost"
                         iconOnly
-                        aria-label={`Ver ${nameOf(p)}`}
-                        title="Ver"
+                        aria-label={t('products.viewItem', { name: nameOf(p) })}
+                        title={t('common.view')}
                       >
                         <Icon name="eye" />
                       </ButtonLink>
                       {canUpdate && (
                         <ButtonLink
-                          href={`/products/${p.id}/edit`}
+                          href={appPath.editProduct(p.id)}
                           variant="ghost"
                           iconOnly
-                          aria-label={`Editar ${nameOf(p)}`}
-                          title="Editar"
+                          aria-label={t('products.editItem', { name: nameOf(p) })}
+                          title={t('common.edit')}
                         >
                           <Icon name="pencil" />
                         </ButtonLink>
@@ -85,8 +88,8 @@ export function ProductTable({ products, canUpdate, canDelete, onDelete }: Props
                         <Button
                           variant="ghost"
                           iconOnly
-                          aria-label={`Eliminar ${nameOf(p)}`}
-                          title="Eliminar"
+                          aria-label={t('products.deleteItem', { name: nameOf(p) })}
+                          title={t('common.delete')}
                           className="hover:bg-danger-soft hover:text-danger"
                           onClick={() => onDelete(p)}
                         >
@@ -96,13 +99,13 @@ export function ProductTable({ products, canUpdate, canDelete, onDelete }: Props
                     </span>
                   ) : (
                     <ButtonLink
-                      href={`/products/${p.id}`}
+                      href={appPath.product(p.id)}
                       variant="ghost"
                       size="sm"
-                      aria-label={`Ver ${nameOf(p)}`}
+                      aria-label={t('products.viewItem', { name: nameOf(p) })}
                     >
                       <Icon name="eye" />
-                      Ver
+                      {t('common.view')}
                     </ButtonLink>
                   )}
                 </td>
@@ -116,7 +119,7 @@ export function ProductTable({ products, canUpdate, canDelete, onDelete }: Props
         {products.map((p) => (
           <li key={p.id}>
             <Link
-              href={`/products/${p.id}`}
+              href={appPath.product(p.id)}
               className="focus-ring block rounded-control border border-line bg-surface px-3.5 py-3"
             >
               <span className="block text-[15px] leading-5 font-[650]">
@@ -135,9 +138,9 @@ export function ProductTable({ products, canUpdate, canDelete, onDelete }: Props
   );
 }
 
-function Th({ children, className }: { children: React.ReactNode; className?: string }) {
+function Th({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <th scope="col" className={`px-3.5 py-2.5 font-[650] whitespace-nowrap ${className ?? ''}`}>
+    <th scope="col" className={cx('px-3.5 py-2.5 font-[650] whitespace-nowrap', className)}>
       {children}
     </th>
   );

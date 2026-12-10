@@ -1,5 +1,6 @@
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
-import { cx } from '@/lib/format/class-names';
+import { cx } from '@/common/utils';
 import { Icon } from '../atoms/Icon';
 import type { IconName } from '../atoms/Icon';
 
@@ -24,22 +25,23 @@ interface AlertProps {
 }
 
 export function Alert({ tone, title, children, requestId }: AlertProps) {
-  const t = TONES[tone];
+  const look = TONES[tone];
+  const t = useTranslations('common');
   return (
     <div
       role={tone === 'danger' ? 'alert' : 'status'}
       className={cx(
         'flex gap-2.5 rounded-control border px-3.5 py-3 text-[14.5px] leading-[21px]',
-        t.box,
+        look.box,
       )}
     >
-      <Icon name={t.name} className={cx('mt-0.5', t.icon)} />
+      <Icon name={look.name} className={cx('mt-0.5', look.icon)} />
       <div>
         {title && <strong className="block">{title}</strong>}
         {children}
         {requestId && (
           <p className="mt-1.5 text-[13px] opacity-85">
-            Código de seguimiento <span className="tabular-nums">{requestId}</span>
+            {t('trackingCode')} <span className="tabular-nums">{requestId}</span>
           </p>
         )}
       </div>

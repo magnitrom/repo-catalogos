@@ -1,7 +1,11 @@
-import type { Metadata } from 'next';
+import { NextIntlClientProvider } from 'next-intl';
 import type { ReactNode } from 'react';
 import { Archivo } from 'next/font/google';
+import { DEFAULT_LOCALE, DISPLAY_TIME_ZONE } from '@/common/constants';
+import { rootMetadata } from '@/common/i18n/metadata';
+import messages from '@/common/i18n/messages/es.json';
 import { ToastProvider } from '@/components/ui/organisms/ToastProvider';
+import { ServicesProvider } from '@/lib/services/ServicesProvider';
 import { SessionProvider } from '@/lib/session/SessionProvider';
 import './globals.css';
 
@@ -13,18 +17,23 @@ const archivo = Archivo({
   display: 'swap',
 });
 
-export const metadata: Metadata = {
-  title: 'Catálogo UPC',
-  description: 'Consulta y administra los productos del catálogo.',
-};
+export const generateMetadata = rootMetadata;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="es" className={archivo.variable}>
+    <html lang={DEFAULT_LOCALE} className={archivo.variable}>
       <body className="font-sans antialiased">
-        <SessionProvider>
-          <ToastProvider>{children}</ToastProvider>
-        </SessionProvider>
+        <NextIntlClientProvider
+          locale={DEFAULT_LOCALE}
+          timeZone={DISPLAY_TIME_ZONE}
+          messages={messages}
+        >
+          <ServicesProvider>
+            <SessionProvider>
+              <ToastProvider>{children}</ToastProvider>
+            </SessionProvider>
+          </ServicesProvider>
+        </NextIntlClientProvider>
       </body>
     </html>
   );

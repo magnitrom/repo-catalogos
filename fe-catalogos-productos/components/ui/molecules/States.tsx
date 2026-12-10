@@ -1,6 +1,10 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
-import { describeError } from '@/lib/api/errors';
-import { ApiRequestError } from '@/lib/api/errors';
+import { HttpStatus } from '@/common/enums';
+import { isApiError } from '@/core/shared/domain/api-error';
+import { useDescribeError } from '@/hooks/useDescribeError';
 import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
 import { Alert } from './Alert';
@@ -40,10 +44,12 @@ export function ErrorState({
   title: string;
   onRetry?: () => void;
 }) {
-  if (error instanceof ApiRequestError && error.status === 403) {
+  const t = useTranslations();
+  const describeError = useDescribeError();
+  if (isApiError(error, HttpStatus.Forbidden)) {
     return (
-      <Alert tone="info" title="No tienes permiso para ver esta sección.">
-        Si necesitas acceso, pídeselo a un administrador.
+      <Alert tone="info" title={t('errors.forbiddenTitle')}>
+        {t('errors.forbiddenBody')}
       </Alert>
     );
   }
@@ -57,7 +63,7 @@ export function ErrorState({
         <div>
           <Button variant="secondary" onClick={onRetry}>
             <Icon name="refresh" />
-            Reintentar
+            {t('common.retry')}
           </Button>
         </div>
       )}

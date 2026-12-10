@@ -1,14 +1,18 @@
 'use client';
 
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { AppRoute, SEARCH_SHORTCUT_KEY, TYPING_TAGS, appPath } from '@/common/constants';
+import { QueryParam } from '@/common/enums';
 import { BrandMark, Wordmark } from '../atoms/Brand';
 import { Icon } from '../atoms/Icon';
 import { Input } from '../atoms/Input';
 import { UserMenu } from './UserMenu';
 
-const PRODUCTS = '/products';
+const isTyping = (target: HTMLElement) =>
+  (TYPING_TAGS as readonly string[]).includes(target.tagName) || target.isContentEditable;
 
 /**
  * Encabezado: buscador de productos y menú de la cuenta. En Productos el buscador filtra el
@@ -16,20 +20,18 @@ const PRODUCTS = '/products';
  * La tecla «/» enfoca el buscador.
  */
 export function AppHeader() {
+  const t = useTranslations();
   const pathname = usePathname();
   const router = useRouter();
   const params = useSearchParams();
-  const onProducts = pathname === PRODUCTS;
+  const onProducts = pathname === AppRoute.Products;
   const [draft, setDraft] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
-  const value = onProducts ? (params.get('q') ?? '') : draft;
+  const value = onProducts ? (params.get(QueryParam.Search) ?? '') : draft;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement;
-      const typing =
-        ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable;
-      if (e.key === '/' && !typing) {
+      if (e.key === SEARCH_SHORTCUT_KEY && !isTyping(e.target as HTMLElement)) {
         e.preventDefault();
         inputRef.current?.focus();
       }
@@ -39,7 +41,7 @@ export function AppHeader() {
   }, []);
 
   function search(q: string) {
-    const url = q.trim() ? `${PRODUCTS}?q=${encodeURIComponent(q)}` : PRODUCTS;
+    const url = appPath.products(q);
     if (onProducts) router.replace(url, { scroll: false });
     else router.push(url);
   }
@@ -48,8 +50,8 @@ export function AppHeader() {
     <header className="sticky top-0 z-30 border-b border-line bg-surface px-4 md:px-10">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2 md:h-16 md:flex-nowrap md:py-0">
         <Link
-          href="/catalog"
-          aria-label="Catálogo UPC, ir al catálogo"
+          href={AppRoute.Catalog}
+          aria-label={t('app.goHome')}
           className="focus-ring inline-flex items-center gap-2 rounded-control md:hidden"
         >
           <BrandMark size={26} />
@@ -67,8 +69,8 @@ export function AppHeader() {
           <Input
             ref={inputRef}
             type="search"
-            aria-label="Buscar productos"
-            placeholder="Buscar por descripción o UPC"
+            aria-label={t('header.searchLabel')}
+            placeholder={t('header.searchPlaceholder')}
             value={value}
             onChange={(e) => (onProducts ? search(e.target.value) : setDraft(e.target.value))}
             className="h-10 bg-surface-2 pr-10 pl-10"
@@ -78,7 +80,7 @@ export function AppHeader() {
               aria-hidden="true"
               className="absolute top-[9px] right-2.5 hidden h-[22px] min-w-[22px] place-items-center rounded-tag border border-line-strong bg-surface px-1.5 font-sans text-xs font-semibold text-muted md:grid"
             >
-              /
+              {SEARCH_SHORTCUT_KEY}
             </kbd>
           )}
         </form>

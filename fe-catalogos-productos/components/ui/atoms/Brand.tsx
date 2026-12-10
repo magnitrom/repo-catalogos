@@ -1,4 +1,5 @@
-import { cx } from '@/lib/format/class-names';
+import { useTranslations } from 'next-intl';
+import { cx } from '@/common/utils';
 
 const BARS: [number, number][] = [
   [5, 2],
@@ -12,20 +13,21 @@ const BARS: [number, number][] = [
 
 /** Marca: mini código de barras sobre el riel amarillo. `inverted` para fondos tinta. */
 export function BrandMark({ size = 30, inverted = false }: { size?: number; inverted?: boolean }) {
-  const [bg, fg] = inverted ? ['#fff', '#1a2138'] : ['#1a2138', '#fff'];
+  const [bg, fg] = inverted ? ['fill-white', 'fill-ink'] : ['fill-ink', 'fill-white'];
   return (
     <svg width={size} height={size} viewBox="0 0 34 34" aria-hidden="true" className="shrink-0">
-      <rect width="34" height="34" rx="7" fill={bg} />
+      <rect width="34" height="34" rx="7" className={bg} />
       {BARS.map(([x, w]) => (
-        <rect key={x} x={x} y="6" width={w} height="16" fill={fg} />
+        <rect key={x} x={x} y="6" width={w} height="16" className={fg} />
       ))}
-      <rect x="5" y="25" width="24" height="3" rx="1" fill="#ffd23f" />
+      <rect x="5" y="25" width="24" height="3" rx="1" className="fill-signal" />
     </svg>
   );
 }
 
 export function Wordmark({ className }: { className?: string }) {
-  return <span className={cx('type-wordmark', className)}>Catálogo UPC</span>;
+  const t = useTranslations('app');
+  return <span className={cx('type-wordmark', className)}>{t('name')}</span>;
 }
 
 /** Inicial del usuario en un círculo. */

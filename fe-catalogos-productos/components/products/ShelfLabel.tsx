@@ -1,3 +1,5 @@
+import { useTranslations } from 'next-intl';
+import { isUpc } from '@/common/utils';
 import { AisleChip, ProductName } from '@/components/ui/atoms/Chips';
 import { Barcode } from '@/components/ui/molecules/Barcode';
 
@@ -18,13 +20,14 @@ export function ShelfLabel({
   subCategoryCode,
   module = 3,
 }: Props) {
+  const t = useTranslations('shelfLabel');
   return (
     <div className="rounded-control border border-line border-t-[6px] border-t-signal bg-surface px-6 pt-[22px] pb-5 text-ink">
-      {/^\d{12}$/.test(upcCode) ? (
+      {isUpc(upcCode) ? (
         <Barcode upc={upcCode} module={module} />
       ) : (
         <p className="grid h-28 place-items-center rounded-control border border-dashed border-line-strong text-center text-sm text-muted">
-          El código de barras aparece con los 12 dígitos.
+          {t('barcodePending')}
         </p>
       )}
       <p className="mt-3.5 text-[19px] leading-6 font-[750] [font-stretch:108%]">

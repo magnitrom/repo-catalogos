@@ -1,7 +1,9 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef } from 'react';
 import type { ReactNode } from 'react';
+import { cx } from '@/common/utils';
 import { Button } from '../atoms/Button';
 
 interface DialogProps {
@@ -12,13 +14,23 @@ interface DialogProps {
   role?: 'dialog' | 'alertdialog';
   children: ReactNode;
   footer: ReactNode;
+  /** `lg` para formularios con varias columnas. */
+  size?: 'md' | 'lg';
 }
 
 /**
  * Diálogo modal sobre `<dialog>` nativo: atrapa el foco, cierra con Escape y devuelve el foco al
  * control que lo abrió. El primer control con `autoFocus` recibe el foco al abrir.
  */
-export function Dialog({ open, onClose, title, role = 'dialog', children, footer }: DialogProps) {
+export function Dialog({
+  open,
+  onClose,
+  title,
+  role = 'dialog',
+  children,
+  footer,
+  size = 'md',
+}: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -38,7 +50,10 @@ export function Dialog({ open, onClose, title, role = 'dialog', children, footer
         e.preventDefault();
         onClose();
       }}
-      className="m-auto w-[min(440px,calc(100vw-32px))] rounded-dialog bg-surface p-6 text-ink shadow-float backdrop:bg-ink/50"
+      className={cx(
+        'm-auto max-h-[calc(100dvh-32px)] overflow-y-auto rounded-dialog bg-surface p-6 text-ink shadow-float backdrop:bg-ink/50',
+        size === 'lg' ? 'w-[min(680px,calc(100vw-32px))]' : 'w-[min(440px,calc(100vw-32px))]',
+      )}
     >
       <div className="grid gap-4">
         <h2 id={titleId} className="type-dialog">
@@ -56,21 +71,28 @@ interface ConfirmDialogProps {
   title: string;
   confirmLabel: string;
   busy?: boolean;
+  /** Texto del botón mientras la acción está en curso; por defecto «Eliminando…». */
+  busyLabel?: string;
+  /** `danger` para borrar o quitar acceso; `primary` para acciones que se pueden revertir. */
+  tone?: 'danger' | 'primary';
   onConfirm: () => void;
   onCancel: () => void;
   children: ReactNode;
 }
 
-/** Confirmación destructiva: el foco empieza en «Cancelar» para que Enter no borre por accidente. */
+/** Confirmación: el foco empieza en «Cancelar» para que Enter no confirme por accidente. */
 export function ConfirmDialog({
   open,
   title,
   confirmLabel,
   busy,
+  busyLabel,
+  tone = 'danger',
   onConfirm,
   onCancel,
   children,
 }: ConfirmDialogProps) {
+  const t = useTranslations('common');
   return (
     <Dialog
       open={open}
@@ -80,10 +102,10 @@ export function ConfirmDialog({
       footer={
         <>
           <Button variant="secondary" onClick={onCancel} autoFocus disabled={busy}>
-            Cancelar
+            {t('cancel')}
           </Button>
-          <Button variant="danger" onClick={onConfirm} disabled={busy}>
-            {busy ? 'Eliminando…' : confirmLabel}
+          <Button variant={tone} onClick={onConfirm} disabled={busy}>
+            {busy ? (busyLabel ?? t('deleting')) : confirmLabel}
           </Button>
         </>
       }

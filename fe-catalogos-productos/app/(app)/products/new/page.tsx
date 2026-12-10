@@ -1,7 +1,7 @@
-import type { Metadata } from 'next';
+import { pageMetadata } from '@/common/i18n/metadata';
 import { NewProduct } from '@/components/products/ProductEditor';
 
-export const metadata: Metadata = { title: 'Nuevo producto · Catálogo UPC' };
+export const generateMetadata = pageMetadata('newProduct');
 
 export default function NewProductPage() {
   return <NewProduct />;

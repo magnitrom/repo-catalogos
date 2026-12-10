@@ -2,9 +2,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
+import { UiTiming } from '@/common/constants';
 import { Icon } from '../atoms/Icon';
-
-const TOAST_MS = 4000;
 
 const ToastContext = createContext<(message: string) => void>(() => {});
 
@@ -16,7 +15,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!toast) return;
-    const timer = setTimeout(() => setToast(null), TOAST_MS);
+    const timer = setTimeout(() => setToast(null), UiTiming.ToastMs);
     return () => clearTimeout(timer);
   }, [toast]);
 

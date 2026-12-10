@@ -1,20 +1,20 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { Button, ButtonLink } from '@/components/ui/atoms/Button';
 import { Input, Select } from '@/components/ui/atoms/Input';
 import { Alert } from '@/components/ui/molecules/Alert';
 import { Field, describedBy } from '@/components/ui/molecules/Field';
+import { Limits } from '@/common/constants';
+import type { Product, ProductInput } from '@/core/products/domain/product';
+import { isApiError } from '@/core/shared/domain/api-error';
 import { useCategories, useSubcategories } from '@/hooks/useCatalog';
-import { ApiRequestError, describeError } from '@/lib/api/errors';
-import type { Product, ProductInput } from '@/lib/contracts/types';
-import {
-  DESCRIPTION_MAX,
-  PRODUCT_FIELDS,
-  productFormSchema,
-} from '@/lib/validation/product.schema';
+import { useDescribeError } from '@/hooks/useDescribeError';
+import type { ErrorDescription } from '@/hooks/useDescribeError';
+import { PRODUCT_FIELDS, productFormSchema } from '@/lib/validation/product.schema';
 import type { ProductFormValues } from '@/lib/validation/product.schema';
 import { AuditRecord } from './AuditRecord';
 import { ShelfLabel } from './ShelfLabel';
@@ -32,8 +32,10 @@ interface Props {
  * vacía la subcategoría y se cargan solo las suyas (HU-E3).
  */
 export function ProductForm({ product, cancelHref, onSubmit }: Props) {
+  const t = useTranslations();
+  const describeError = useDescribeError();
   const editing = product !== undefined;
-  const [apiError, setApiError] = useState<{ message: string; requestId?: string } | null>(null);
+  const [apiError, setApiError] = useState<ErrorDescription | null>(null);
 
   const {
     register,
@@ -69,7 +71,7 @@ export function ProductForm({ product, cancelHref, onSubmit }: Props) {
         subCategoryCode: values.subCategoryCode,
       });
     } catch (error) {
-      if (error instanceof ApiRequestError) {
+      if (isApiError(error)) {
         const placed = PRODUCT_FIELDS.filter((field) => {
           const message = error.fieldError(field);
           if (message) setError(field, { message }, { shouldFocus: true });
@@ -88,25 +90,24 @@ export function ProductForm({ product, cancelHref, onSubmit }: Props) {
       <form noValidate onSubmit={submit} className="rounded-panel border border-line bg-surface">
         <div className="grid gap-[22px] p-5 sm:p-6">
           {apiError && (
-            <Alert
-              tone="danger"
-              title="No se pudo guardar el producto."
-              requestId={apiError.requestId}
-            >
+            <Alert tone="danger" title={t('productForm.saveFailed')} requestId={apiError.requestId}>
               {apiError.message}
             </Alert>
           )}
           <Field
             id="upcDescription"
-            label="Descripción"
+            label={t('productForm.description')}
             optional
-            aside={`${description.length} / ${DESCRIPTION_MAX}`}
+            aside={t('productForm.counter', {
+              count: description.length,
+              max: Limits.DescriptionMax,
+            })}
             error={errors.upcDescription?.message}
           >
             <Input
               id="upcDescription"
-              maxLength={DESCRIPTION_MAX}
-              placeholder="Ej.: Jugo de Naranja 1L"
+              maxLength={Limits.DescriptionMax}
+              placeholder={t('productForm.descriptionPlaceholder')}
               aria-invalid={errors.upcDescription ? true : undefined}
               aria-describedby={describedBy('upcDescription', errors.upcDescription?.message)}
               {...register('upcDescription')}
@@ -114,16 +115,16 @@ export function ProductForm({ product, cancelHref, onSubmit }: Props) {
           </Field>
           <Field
             id="upcCode"
-            label="Código UPC"
-            help="12 dígitos, con los ceros iniciales."
+            label={t('productForm.upcCode')}
+            help={t('productForm.upcHelp')}
             error={errors.upcCode?.message}
           >
             <Input
               id="upcCode"
               inputMode="numeric"
               autoComplete="off"
-              maxLength={12}
-              placeholder="Ej.: 012345678905"
+              maxLength={Limits.UpcLength}
+              placeholder={t('productForm.upcPlaceholder')}
               className="upc tracking-[0.06em]"
               aria-invalid={errors.upcCode ? true : undefined}
               aria-describedby={describedBy('upcCode', errors.upcCode?.message, 'help')}
@@ -131,7 +132,11 @@ export function ProductForm({ product, cancelHref, onSubmit }: Props) {
             />
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field id="categoryCode" label="Categoría" error={errors.categoryCode?.message}>
+            <Field
+              id="categoryCode"
+              label={t('productForm.category')}
+              error={errors.categoryCode?.message}
+            >
               <Select
                 key={categories.status}
                 id="categoryCode"
@@ -144,7 +149,9 @@ export function ProductForm({ product, cancelHref, onSubmit }: Props) {
                   setValue('subCategoryCode', '');
                 }}
               >
-                <option value="">{categories.data ? 'Elige una categoría' : 'Cargando…'}</option>
+                <option value="">
+                  {categories.data ? t('productForm.categoryPlaceholder') : t('common.loading')}
+                </option>
                 {categories.data?.map((c) => (
                   <option key={c.code} value={c.code}>
                     {c.name}
@@ -154,9 +161,11 @@ export function ProductForm({ product, cancelHref, onSubmit }: Props) {
             </Field>
             <Field
               id="subCategoryCode"
-              label="Subcategoría"
+              label={t('productForm.subcategory')}
               help={
-                categoryCode ? 'Solo las de la categoría elegida.' : 'Elige antes una categoría.'
+                categoryCode
+                  ? t('productForm.subcategoryHelp')
+                  : t('productForm.subcategoryHelpEmpty')
               }
               error={errors.subCategoryCode?.message}
             >
@@ -174,8 +183,8 @@ export function ProductForm({ product, cancelHref, onSubmit }: Props) {
               >
                 <option value="">
                   {categoryCode && subcategories.status === 'loading'
-                    ? 'Cargando…'
-                    : 'Elige una subcategoría'}
+                    ? t('common.loading')
+                    : t('productForm.subcategoryPlaceholder')}
                 </option>
                 {subcategories.data?.map((s) => (
                   <option key={s.code} value={s.code}>
@@ -188,7 +197,8 @@ export function ProductForm({ product, cancelHref, onSubmit }: Props) {
           {editing && (
             <div>
               <p className="mb-2 text-sm font-[650]">
-                Registro <span className="font-normal text-muted">(solo lectura)</span>
+                {t('productForm.record')}{' '}
+                <span className="font-normal text-muted">{t('common.readOnly')}</span>
               </p>
               <AuditRecord product={product} compact />
             </div>
@@ -196,15 +206,19 @@ export function ProductForm({ product, cancelHref, onSubmit }: Props) {
         </div>
         <div className="flex flex-wrap gap-2.5 rounded-b-panel border-t border-line bg-surface-2 px-5 py-4 sm:px-6">
           <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Guardando…' : editing ? 'Guardar cambios' : 'Crear producto'}
+            {isSubmitting
+              ? t('common.saving')
+              : editing
+                ? t('common.save')
+                : t('productForm.create')}
           </Button>
           <ButtonLink href={cancelHref} variant="secondary">
-            Cancelar
+            {t('common.cancel')}
           </ButtonLink>
         </div>
       </form>
       <div>
-        <p className="mb-2 text-sm font-[650]">Vista previa de la etiqueta</p>
+        <p className="mb-2 text-sm font-[650]">{t('productForm.preview')}</p>
         <ShelfLabel
           upcCode={upcCode}
           description={description || null}
@@ -213,8 +227,7 @@ export function ProductForm({ product, cancelHref, onSubmit }: Props) {
           module={2.9}
         />
         <p className="mt-2.5 text-[13px] leading-[18px] text-muted">
-          El código de barras se dibuja en cuanto el código tiene 12 dígitos, para revisar que esté
-          bien escrito antes de guardar.
+          {t('productForm.previewHelp')}
         </p>
       </div>
     </div>

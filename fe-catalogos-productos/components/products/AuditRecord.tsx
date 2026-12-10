@@ -1,15 +1,16 @@
-import type { Product } from '@/lib/contracts/types';
-import { formatUtc } from '@/lib/format/date';
-import { cx } from '@/lib/format/class-names';
+import { useTranslations } from 'next-intl';
+import { cx, formatUtc } from '@/common/utils';
+import type { Product } from '@/core/products/domain/product';
 
 /**
  * Registro de alta y modificación. Lo fija la API; se muestra de solo lectura y nunca se envía
  * (ADR-014). `compact` es la variante punteada que va dentro del formulario.
  */
 export function AuditRecord({ product, compact = false }: { product: Product; compact?: boolean }) {
+  const t = useTranslations();
   const items = [
-    { label: 'Alta', at: product.dateAdded, by: product.addedBy },
-    { label: 'Última modificación', at: product.updatedDate, by: product.modifiedBy },
+    { label: t('audit.added'), at: product.dateAdded, by: product.addedBy },
+    { label: t('audit.updated'), at: product.updatedDate, by: product.modifiedBy },
   ];
   return (
     <dl
@@ -30,11 +31,13 @@ export function AuditRecord({ product, compact = false }: { product: Product; co
         >
           <dt className="text-[13px] font-semibold text-muted">{item.label}</dt>
           <dd className={cx('tabular-nums', !compact && 'mt-0.5 font-semibold')}>
-            {formatUtc(item.at)} UTC
+            {t('common.utcSuffix', { date: formatUtc(item.at) })}
             {compact ? (
-              ` por ${item.by}`
+              ` ${t('audit.by', { user: item.by })}`
             ) : (
-              <span className="block text-[13px] font-normal text-muted">por {item.by}</span>
+              <span className="block text-[13px] font-normal text-muted">
+                {t('audit.by', { user: item.by })}
+              </span>
             )}
           </dd>
         </div>

@@ -1,6 +1,10 @@
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
+import { AppRoute, appPath } from '@/common/constants';
+import { HttpStatus, Permission } from '@/common/enums';
+import { isApiError } from '@/core/shared/domain/api-error';
 import { ButtonLink } from '@/components/ui/atoms/Button';
 import { Skeleton } from '@/components/ui/atoms/Brand';
 import { Alert } from '@/components/ui/molecules/Alert';
@@ -8,24 +12,23 @@ import { PageHeader } from '@/components/ui/molecules/PageHeader';
 import { EmptyState, ErrorState } from '@/components/ui/molecules/States';
 import { useToast } from '@/components/ui/organisms/ToastProvider';
 import { useProduct } from '@/hooks/useProducts';
-import * as api from '@/lib/api/client';
-import { ApiRequestError } from '@/lib/api/errors';
+import { useServices } from '@/lib/services/ServicesProvider';
 import { useSession } from '@/lib/session/SessionProvider';
 import { ProductForm } from './ProductForm';
 
-const LEDE =
-  'Código, categoría y subcategoría son obligatorios. El registro de alta y modificación lo pone el sistema al guardar.';
-
 function NoPermission() {
+  const t = useTranslations('errors');
   return (
-    <Alert tone="info" title="No tienes permiso para esta acción.">
-      Tu rol permite consultar productos. Si necesitas editarlos, pide acceso a un administrador.
+    <Alert tone="info" title={t('actionForbiddenTitle')}>
+      {t('actionForbiddenBody')}
     </Alert>
   );
 }
 
 /** Alta de producto (HU-02). */
 export function NewProduct() {
+  const t = useTranslations();
+  const { products } = useServices();
   const { can } = useSession();
   const router = useRouter();
   const notify = useToast();
@@ -33,17 +36,20 @@ export function NewProduct() {
   return (
     <>
       <PageHeader
-        crumbs={[{ label: 'Productos', href: '/products' }, { label: 'Nuevo producto' }]}
-        title="Nuevo producto"
-        lede={LEDE}
+        crumbs={[
+          { label: t('products.title'), href: AppRoute.Products },
+          { label: t('productForm.newTitle') },
+        ]}
+        title={t('productForm.newTitle')}
+        lede={t('productForm.lede')}
       />
-      {can('products:create') ? (
+      {can(Permission.ProductsCreate) ? (
         <ProductForm
-          cancelHref="/products"
+          cancelHref={AppRoute.Products}
           onSubmit={async (input) => {
-            const created = await api.createProduct(input);
-            notify('Producto creado');
-            router.push(`/products/${created.id}`);
+            const created = await products.createProduct(input);
+            notify(t('productForm.created'));
+            router.push(appPath.product(created.id));
           }}
         />
       ) : (
@@ -57,25 +63,27 @@ export function NewProduct() {
 export function EditProduct() {
   const { id } = useParams<{ id: string }>();
   const productId = Number(id);
+  const t = useTranslations();
+  const { products } = useServices();
   const { can } = useSession();
   const router = useRouter();
   const notify = useToast();
   const product = useProduct(productId);
 
-  const name = product.data?.upcDescription ?? `Producto ${productId}`;
+  const name = product.data?.upcDescription ?? t('products.fallbackName', { id: productId });
   const header = (
     <PageHeader
       crumbs={[
-        { label: 'Productos', href: '/products' },
-        { label: name, href: `/products/${productId}` },
-        { label: 'Editar' },
+        { label: t('products.title'), href: AppRoute.Products },
+        { label: name, href: appPath.product(productId) },
+        { label: t('productForm.edit') },
       ]}
-      title="Editar producto"
-      lede={LEDE}
+      title={t('productForm.editTitle')}
+      lede={t('productForm.lede')}
     />
   );
 
-  if (!can('products:update')) {
+  if (!can(Permission.ProductsUpdate)) {
     return (
       <>
         {header}
@@ -99,19 +107,19 @@ export function EditProduct() {
     );
   }
   if (product.status === 'error') {
-    return product.error instanceof ApiRequestError && product.error.status === 404 ? (
+    return isApiError(product.error, HttpStatus.NotFound) ? (
       <EmptyState
-        title="Este producto no existe"
+        title={t('productDetail.notFoundTitle')}
         action={
-          <ButtonLink href="/products" variant="secondary" size="sm">
-            Volver a productos
+          <ButtonLink href={AppRoute.Products} variant="secondary" size="sm">
+            {t('productDetail.backToList')}
           </ButtonLink>
         }
       />
     ) : (
       <ErrorState
         error={product.error}
-        title="No se pudo cargar el producto."
+        title={t('productDetail.loadFailed')}
         onRetry={product.reload}
       />
     );
@@ -122,11 +130,11 @@ export function EditProduct() {
       {header}
       <ProductForm
         product={product.data}
-        cancelHref={`/products/${productId}`}
+        cancelHref={appPath.product(productId)}
         onSubmit={async (input) => {
-          await api.updateProduct(productId, input);
-          notify('Producto guardado');
-          router.push(`/products/${productId}`);
+          await products.updateProduct(productId, input);
+          notify(t('productForm.saved'));
+          router.push(appPath.product(productId));
         }}
       />
     </>
