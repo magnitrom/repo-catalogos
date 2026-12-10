@@ -55,11 +55,15 @@ Todos los cambios notables del Front se documentan aquí. El formato sigue
   revisión); resumen con el resultado por fila, lo que quedó en la base, los motivos de rechazo,
   el detalle fila por fila con el valor original frente al guardado y la descarga del reporte.
 - Solicitud a la API de los endpoints de carga masiva (`docs/solicitudes/SOL-002-carga-masiva.md`).
+- Adaptador HTTP de la carga masiva según el contrato 1.4 (subida `multipart`, histórico, avance,
+  filas y reporte); se activa con `NEXT_PUBLIC_IMPORTS_SOURCE=api`.
 
 ### Corregido
 
-- El contenido ya no se angosta mientras se ve el spinner: se reserva el canal de la barra de
-  desplazamiento y la tabla de productos ya no abre una barra horizontal.
+- El contenido ya no se angosta al cambiar de pantalla ni mientras se ve el spinner: la barra de
+  desplazamiento vertical está siempre presente (`overflow-y: scroll`; `scrollbar-gutter` no
+  reservaba el canal en las pantallas cortas) y la tabla de productos ya no abre una barra
+  horizontal.
 - El spinner ya no se abre durante la transición entre pantallas, donde quedaba tapado por el
   esqueleto y el velo caía de golpe al terminar. Si al acabar la transición sigue habiendo
   trabajo, aparece tras el retardo de siempre.
@@ -70,6 +74,9 @@ Todos los cambios notables del Front se documentan aquí. El formato sigue
   `/categories` y los productos de una categoría o subcategoría se piden con los filtros de
   `GET /products`, que ahora responde por páginas. Tras crear, editar o borrar un producto se
   descarta la caché de categorías para que los conteos no queden viejos.
+- Carga masiva alineada con el diseño de la API: permisos `imports:read` e `imports:create`, una
+  sola carga en proceso (409), usuarios de prueba en lugar de usuarios de auditoría y las cargas
+  por consola a nombre de «consola».
 - Catálogo y productos van contra la API por defecto; `NEXT_PUBLIC_CATALOG_SOURCE=mock` vuelve a la
   maquetación.
 - Al editar un producto, el UPC es de solo lectura: la API rechaza cambiarlo (ADR-021).

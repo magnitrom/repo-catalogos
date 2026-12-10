@@ -1,7 +1,8 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { AppRoute } from '@/common/constants';
+import { AppRoute, Env } from '@/common/constants';
+import { DataSource, Permission } from '@/common/enums';
 import { ButtonLink } from '@/components/ui/atoms/Button';
 import { Icon } from '@/components/ui/atoms/Icon';
 import { Alert } from '@/components/ui/molecules/Alert';
@@ -12,11 +13,13 @@ import { EmptyState, ErrorState } from '@/components/ui/molecules/States';
 import { IMPORT_HISTORY_SORT_KEYS } from '@/core/imports/domain/import-batch';
 import { useImportHistory } from '@/hooks/useImports';
 import { useTableQuery } from '@/hooks/useTableQuery';
+import { useSession } from '@/lib/session/SessionProvider';
 import { ImportHistorySkeleton, ImportHistoryTable } from './ImportHistoryTable';
 
 /** Histórico de cargas masivas: búsqueda, orden y paginado en la URL, como el resto de las tablas. */
 export function ImportsScreen() {
   const t = useTranslations('imports');
+  const { can } = useSession();
   const table = useTableQuery(IMPORT_HISTORY_SORT_KEYS);
   const history = useImportHistory(table.query);
   const page = history.data;
@@ -25,20 +28,23 @@ export function ImportsScreen() {
     key,
     label: t(`history.columns.${key}`),
   }));
-  const newImport = (size?: 'sm') => (
-    <ButtonLink href={AppRoute.NewImport} size={size}>
-      <Icon name="upload" />
-      {t('new')}
-    </ButtonLink>
-  );
+  const newImport = (size?: 'sm') =>
+    can(Permission.ImportsCreate) && (
+      <ButtonLink href={AppRoute.NewImport} size={size}>
+        <Icon name="upload" />
+        {t('new')}
+      </ButtonLink>
+    );
 
   return (
     <>
       <PageHeader title={t('title')} lede={t('lede')} actions={newImport()} />
 
-      <div className="mb-4">
-        <Alert tone="info">{t('mockNotice')}</Alert>
-      </div>
+      {Env.importsSource === DataSource.Mock && (
+        <div className="mb-4">
+          <Alert tone="info">{t('mockNotice')}</Alert>
+        </div>
+      )}
 
       <div className="mb-3.5 flex flex-wrap items-center gap-x-4 gap-y-3">
         <SearchField

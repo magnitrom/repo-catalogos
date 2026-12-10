@@ -47,7 +47,7 @@ const plusSeconds = (iso: string, seconds: number) =>
   new Date(Date.parse(iso) + seconds * 1000).toISOString().replace(/\.\d{3}Z$/, 'Z');
 
 /** Lo que el servidor calcularía al terminar: cuentas por resultado, productos y catálogo. */
-function summarize(rows: ImportRow[], knownUsers: Set<string>) {
+function summarize(rows: ImportRow[]) {
   const outcomes: OutcomeCounts = {
     [ImportOutcome.Accepted]: 0,
     [ImportOutcome.Normalized]: 0,
@@ -56,7 +56,6 @@ function summarize(rows: ImportRow[], knownUsers: Set<string>) {
   };
   const categories = new Set<string>();
   const subCategories = new Set<string>();
-  const users = new Set<string>();
   const rejectedByReason: ImportSummary['rejectedByReason'] = {};
   let inserted = 0;
   let existing = 0;
@@ -74,22 +73,20 @@ function summarize(rows: ImportRow[], knownUsers: Set<string>) {
     if (!values) continue;
     categories.add(String(values.categoryCode));
     subCategories.add(String(values.subCategoryCode));
-    for (const user of [values.addedBy, values.modifiedBy]) {
-      if (user && !knownUsers.has(String(user))) users.add(String(user));
-    }
   }
-  users.forEach((u) => knownUsers.add(u));
   return {
     outcomes,
     products: { valid: inserted + existing, inserted, existing },
     categories: categories.size,
     subCategories: subCategories.size,
-    usersInserted: [...users].sort(),
+    // Los usuarios de prueba que siembra la carga, no los de auditoría (contrato 1.4): en una base
+    // ya cargada no se crea ninguno.
+    usersInserted: [] as string[],
     rejectedByReason,
   };
 }
 
-const EMPTY_OUTCOMES: OutcomeCounts = summarize([], new Set()).outcomes;
+const EMPTY_OUTCOMES: OutcomeCounts = summarize([]).outcomes;
 
 /** La ficha del histórico: lo que devolvería `GET /imports`, sin el detalle del resumen. */
 function toBatch(s: ImportSummary): ImportBatch {
@@ -113,13 +110,13 @@ const referenceMapping = () =>
   Object.fromEntries(IMPORT_FIELDS.map((f) => [f.key, f.header])) as ImportSummary['mapping'];
 
 /**
- * Carga masiva de maquetación mientras la API no publique `/imports` (SOL-002). Guarda las cargas
- * en memoria durante la visita; una carga nueva se procesa unos segundos para mostrar el avance.
+ * Carga masiva de maquetación mientras la API no publique `/imports` (contrato 1.4, SOL-002).
+ * Guarda las cargas en memoria durante la visita; una carga nueva se procesa unos segundos para
+ * mostrar el avance y, como la API, no admite otra mientras tanto (409).
  */
 export class MockImportsGateway implements ImportsGateway {
   private readonly records = new Map<number, Record_>();
   private readonly upcs = new Set(PRODUCTS_SEED.map((p) => p.upcCode));
-  private readonly users = new Set<string>();
 
   constructor() {
     for (const seed of IMPORT_HISTORY_SEED) this.records.set(seed.id, this.fromSeed(seed));
@@ -150,6 +147,17 @@ export class MockImportsGateway implements ImportsGateway {
 
   async start(request: ImportRequest): Promise<ImportBatch> {
     await delay(UiTiming.MockLatencyMs * 2);
+    // Como la API: una sola carga en proceso a la vez (índice único parcial, 409).
+    const busy = [...this.records.values()].some(
+      (r) => this.settle(r).summary.status === ImportStatus.Processing,
+    );
+    if (busy) {
+      throw mockApiError(
+        HttpStatus.Conflict,
+        translate('mockApi.conflict'),
+        translate('mockApi.importBusy'),
+      );
+    }
     const id = Math.max(0, ...this.records.keys()) + 1;
     const rows = evaluateFile(request, this.upcs);
     const processing = Math.min(
@@ -175,7 +183,7 @@ export class MockImportsGateway implements ImportsGateway {
       failure: null,
       mapping,
       headers: request.headers,
-      ...summarize([], new Set()),
+      ...summarize([]),
       outcomes: { ...EMPTY_OUTCOMES },
     };
     this.records.set(id, { summary, rows, readyAt: Date.now() + processing });
@@ -223,7 +231,7 @@ export class MockImportsGateway implements ImportsGateway {
   private settle(record: Record_): Record_ {
     const { summary } = record;
     if (summary.status !== ImportStatus.Processing || Date.now() < record.readyAt) return record;
-    Object.assign(summary, summarize(record.rows, this.users), {
+    Object.assign(summary, summarize(record.rows), {
       status: ImportStatus.Completed,
       finishedAt: nowIsoUtc(),
     });
@@ -244,7 +252,7 @@ export class MockImportsGateway implements ImportsGateway {
 
   private fromSeed(seed: SeedBatch): Record_ {
     const done = seed.status === ImportStatus.Failed;
-    const totals = summarize(seed.rows, this.users);
+    const totals = { ...summarize(seed.rows), usersInserted: seed.usersInserted ?? [] };
     const summary: ImportSummary = {
       id: seed.id,
       fileName: seed.fileName,

@@ -68,12 +68,18 @@ export class HttpClient {
   }
 
   private async send(method: HttpMethod, path: string, body?: unknown): Promise<Response> {
+    // Un `FormData` (subida de archivos) va tal cual: el navegador fija el `Content-Type` con su
+    // separador de partes. Cualquier otro cuerpo viaja como JSON.
+    const multipart = body instanceof FormData;
     try {
       return await fetch(`${this.options.baseUrl}${path}`, {
         method,
         credentials: 'include',
-        headers: body === undefined ? undefined : { [HttpHeader.ContentType]: MediaType.Json },
-        body: body === undefined ? undefined : JSON.stringify(body),
+        headers:
+          body === undefined || multipart
+            ? undefined
+            : { [HttpHeader.ContentType]: MediaType.Json },
+        body: body === undefined ? undefined : multipart ? body : JSON.stringify(body),
       });
     } catch (cause) {
       throw new NetworkError(cause);

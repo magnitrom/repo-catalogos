@@ -4,7 +4,7 @@ import { useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { AppRoute } from '@/common/constants';
-import { ImportStatus } from '@/common/enums';
+import { ImportStatus, Permission } from '@/common/enums';
 import { formatUtc } from '@/common/utils';
 import { Button, ButtonLink } from '@/components/ui/atoms/Button';
 import { Skeleton } from '@/components/ui/atoms/Brand';
@@ -17,6 +17,7 @@ import { useDescribeError } from '@/hooks/useDescribeError';
 import type { ErrorDescription } from '@/hooks/useDescribeError';
 import { useImportSummary } from '@/hooks/useImports';
 import { useServices } from '@/lib/services/ServicesProvider';
+import { useSession } from '@/lib/session/SessionProvider';
 import { ImportRowsSection } from './ImportRowsSection';
 import { StatusChip, formatCount } from './ImportBits';
 import { SummaryOverview } from './SummaryOverview';
@@ -111,6 +112,7 @@ function useDownloadReport(id: number) {
  */
 export function ImportSummaryScreen() {
   const t = useTranslations('imports');
+  const { can } = useSession();
   const { id: param } = useParams<{ id: string }>();
   const id = Number(param);
   const summary = useImportSummary(id);
@@ -167,10 +169,12 @@ export function ImportSummaryScreen() {
                 {report.busy ? t('summary.downloading') : t('summary.download')}
               </Button>
             )}
-            <ButtonLink href={AppRoute.NewImport} variant={completed ? 'primary' : 'secondary'}>
-              <Icon name="upload" />
-              {t('new')}
-            </ButtonLink>
+            {can(Permission.ImportsCreate) && (
+              <ButtonLink href={AppRoute.NewImport} variant={completed ? 'primary' : 'secondary'}>
+                <Icon name="upload" />
+                {t('new')}
+              </ButtonLink>
+            )}
           </>
         }
       />

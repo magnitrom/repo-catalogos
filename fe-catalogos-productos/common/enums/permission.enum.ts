@@ -13,4 +13,7 @@ export enum Permission {
   UsersManage = 'users:manage',
   RolesRead = 'roles:read',
   RolesManage = 'roles:manage',
+  /** Carga masiva (contrato 1.4, ADR-023 de la API); exclusivos de admin. */
+  ImportsRead = 'imports:read',
+  ImportsCreate = 'imports:create',
 }

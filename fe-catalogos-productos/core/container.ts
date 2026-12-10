@@ -3,6 +3,7 @@ import { DataSource } from '@/common/enums';
 import { createSignal } from '@/common/utils';
 import { createImportsUseCases } from './imports/application/imports.use-cases';
 import { IMPORTS_BACKGROUND_METHODS } from './imports/application/imports.gateway';
+import { HttpImportsGateway } from './imports/infrastructure/http-imports.gateway';
 import { MockImportsGateway } from './imports/infrastructure/mock/mock-imports.gateway';
 import { createAuthUseCases } from './auth/application/auth.use-cases';
 import { HttpAuthGateway } from './auth/infrastructure/http-auth.gateway';
@@ -22,6 +23,7 @@ import { HttpUsersGateway } from './users/infrastructure/http-users.gateway';
 interface ServicesConfig {
   apiUrl: string;
   catalogSource: DataSource;
+  importsSource: DataSource;
 }
 
 /**
@@ -58,8 +60,15 @@ export function createServices(config: ServicesConfig = Env) {
       tracked(useApi ? new HttpProductsGateway(http) : new MockProductsGateway()),
       { onWrite: catalog.clearCache },
     ),
-    /** Siempre maquetación: la API todavía no publica la carga masiva (SOL-002). */
-    imports: createImportsUseCases(tracked(new MockImportsGateway(), IMPORTS_BACKGROUND_METHODS)),
+    /** Maquetación hasta que la API publique la carga masiva (contrato 1.4, SOL-002). */
+    imports: createImportsUseCases(
+      tracked(
+        config.importsSource === DataSource.Api
+          ? new HttpImportsGateway(http)
+          : new MockImportsGateway(),
+        IMPORTS_BACKGROUND_METHODS,
+      ),
+    ),
   };
 }
 

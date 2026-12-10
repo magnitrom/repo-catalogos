@@ -185,3 +185,28 @@ El Front apunta hoy al adaptador de maquetación (`core/container.ts`). Con los 
 publicados, basta escribir `HttpImportsGateway` contra el puerto `ImportsGateway`; las pantallas no
 cambian. La maquetación imita la política de ADR-016/017: con `data/productos.csv` da el mismo
 resultado que la CLI (104 / 3 / 4 / 9).
+
+## Respuesta de la API y ajustes del Front
+
+El diseño de la API (plan 015, contrato 1.4, ADR-023) acepta los seis endpoints con estas
+diferencias, ya aplicadas en el Front:
+
+| Tema                  | Diseño de la API                                             | Ajuste del Front                                                    |
+| --------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------- |
+| Permisos              | `imports:read` e `imports:create`, exclusivos de admin       | Menú, historial y botones de carga usan esos permisos               |
+| Cargas simultáneas    | Una sola en proceso; el segundo `POST` responde 409          | La maquetación responde igual; el error se muestra en la revisión   |
+| Codificación inválida | 400 al recibir el archivo, no una carga `failed`             | `failed` queda para un reinicio de la API o una falla de la base    |
+| `usersInserted`       | Usuarios de prueba que siembra la carga, no los de auditoría | Texto «Usuarios de prueba creados»; vacío salvo en la primera carga |
+| Carga por consola     | `source: cli` con `uploadedBy: "consola"`                    | La maquetación siembra así las dos corridas de la CLI               |
+| Orden de las filas    | `outcome` ordena por gravedad                                | Sin cambio: la columna ya se llamaba igual                          |
+
+`HttpImportsGateway` está escrito contra el 1.4 y se activa con `NEXT_PUBLIC_IMPORTS_SOURCE=api`.
+Verificado contra la rama `feature/carga-masiva` de la API (contrato 1.4) sin cambios en el Front:
+
+- histórico con la carga de consola (`consola`) y la web; subida de `data/productos.csv` con su
+  mapeo → 104 / 3 / 4 / 9, 0 nuevos y 111 existentes;
+- filtros del detalle (16 con hallazgos, 9 rechazadas, 120 en total), valores de cada fila y
+  descarga del reporte (120 filas);
+- dos subidas simultáneas: 202 y 409; el gerente no ve el menú y la API le responde 403.
+
+Mientras esa rama no llegue a `main`, el valor por defecto sigue siendo `mock`.

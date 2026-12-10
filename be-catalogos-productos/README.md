@@ -8,6 +8,10 @@ API del Catálogo de Productos UPC. NestJS, TypeScript, PostgreSQL y Prisma. Reg
 - Node.js 22 LTS o superior y npm.
 - PostgreSQL 16 levantado con el `docker-compose.yml` de la raíz del repositorio.
 
+Esta sección cubre solo la API. Para levantar todo en orden (base, API, carga inicial y Front), ver
+el [README de la raíz](../README.md); con más detalle y problemas frecuentes, la
+[guía local](../DESPLIEGUE.md). El Front tiene su propio [README](../fe-catalogos-productos/README.md).
+
 ## Cómo levantar
 
 ```bash

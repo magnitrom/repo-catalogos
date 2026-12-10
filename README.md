@@ -11,7 +11,7 @@ catálogo de productos desde un CSV y permiten consultarlo y administrarlo con d
 | `docker-compose.yml`      | PostgreSQL 16 tal como se recibió; API (perfil `api`) y Adminer opcionales           |
 | `ia/`                     | Uso de inteligencia artificial: prompts, planes y decisiones. [README](ia/README.md) |
 | `CONTEXT.md`              | Glosario: UPC, categoría, subcategoría, carga inicial, roles, auditoría              |
-| `DESPLIEGUE.md`           | Levantar todo en local paso a paso, con problemas frecuentes                         |
+| `DESPLIEGUE.md`           | Levantar todo en local paso a paso, con problemas frecuentes. [Guía](DESPLIEGUE.md)  |
 
 Reglas de trabajo en `docs/GOVERNANCE.md` de cada proyecto. Diferencias respecto al enunciado, con
 su justificación y cómo probarlas, en `docs/adr/` y en la tabla «Diferencias con el enunciado» del
@@ -24,6 +24,9 @@ README de cada proyecto.
 - Puertos libres: 5432 (PostgreSQL), 3000 (API), 3001 (Front) y 8080 (Adminer, opcional).
 
 ## Levantar todo, en orden
+
+Resumen de los pasos. La [guía local](DESPLIEGUE.md) los explica uno por uno, con cómo comprobar
+cada paso y los problemas frecuentes.
 
 ### 1. Base de datos
 
@@ -41,6 +44,9 @@ http://localhost:8080 (sistema PostgreSQL, servidor `db`, usuario `prueba`, cont
 base `productos_upc`).
 
 ### 2. API
+
+Detalle de la API (variables, autenticación, carga, pruebas):
+[README de la API](be-catalogos-productos/README.md).
 
 ```bash
 cd be-catalogos-productos
@@ -71,6 +77,9 @@ npm run db:load              # muestra el resumen y deja el detalle en reports/
 Se puede repetir sin duplicar datos. Crea los dos usuarios de prueba.
 
 ### 4. Front
+
+Detalle del Front (variables, pantallas por rol, arquitectura):
+[README del Front](fe-catalogos-productos/README.md).
 
 ```bash
 cd fe-catalogos-productos
