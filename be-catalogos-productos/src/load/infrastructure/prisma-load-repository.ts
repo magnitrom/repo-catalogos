@@ -6,7 +6,8 @@ import type { ApplyResult, LoadData, LoadRepository } from '../application/load-
 /**
  * Persistencia de la carga en una sola transacción: si algo falla no queda nada a medias.
  * Inserta solo lo que falta por clave natural y nunca modifica lo existente, de modo que
- * ejecutar la carga dos veces deja la base igual (ADR-016).
+ * ejecutar la carga dos veces deja la base igual (ADR-016). Única suma sobre lo existente: `admin`
+ * recibe los permisos del catálogo que le falten.
  */
 @Injectable()
 export class PrismaLoadRepository implements LoadRepository {
@@ -53,19 +54,26 @@ export class PrismaLoadRepository implements LoadRepository {
         });
 
         await tx.permission.createMany({ data: data.permissions, skipDuplicates: true });
-        await tx.role.createMany({
-          data: data.roles.map(({ code, name }) => ({ code, name })),
-          skipDuplicates: true,
-        });
+        const createdRoles = new Set(
+          (
+            await tx.role.createManyAndReturn({
+              data: data.roles.map(({ code, name }) => ({ code, name })),
+              skipDuplicates: true,
+              select: { code: true },
+            })
+          ).map((r) => r.code),
+        );
         const permissionIds = await idsByCode(tx.permission.findMany());
         const roleIds = await idsByCode(tx.role.findMany());
         await tx.rolePermission.createMany({
-          data: data.roles.flatMap((role) =>
-            role.permissions.map((permission) => ({
-              roleId: roleIds.get(role.code)!,
-              permissionId: permissionIds.get(permission)!,
-            })),
-          ),
+          data: data.roles
+            .filter((role) => role.grantOnEveryLoad || createdRoles.has(role.code))
+            .flatMap((role) =>
+              role.permissions.map((permission) => ({
+                roleId: roleIds.get(role.code)!,
+                permissionId: permissionIds.get(permission)!,
+              })),
+            ),
           skipDuplicates: true,
         });
 

@@ -17,5 +17,7 @@ export const Patterns = {
   /** Duración de las variables de entorno: `30s`, `15m`, `8h`, `7d`. */
   Duration: /^(\d+)([smhd])$/,
   /** UUID en minúsculas o mayúsculas, como el `x-request-id` que acepta la API. */
+  /** Código de rol propio: minúscula inicial, luego minúsculas, dígitos o guiones; 2 a 30. */
+  RoleCode: /^[a-z][a-z0-9-]{1,29}$/,
   Uuid: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
 } as const;

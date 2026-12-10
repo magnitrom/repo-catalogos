@@ -9,9 +9,15 @@ export enum Route {
   Me = 'me',
   ChangePassword = 'change-password',
   ResetPassword = 'users/:username/reset-password',
+  Permissions = 'permissions',
+  Roles = 'roles',
+  RoleByCode = 'roles/:code',
+  Users = 'users',
+  UserByUsername = 'users/:username',
 }
 
-/** Parámetros de ruta (`:username` en `Route.ResetPassword`). */
+/** Parámetros de ruta (`:username`, `:code`). */
 export enum RouteParam {
   Username = 'username',
+  Code = 'code',
 }

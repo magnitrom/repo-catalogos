@@ -15,4 +15,13 @@ export const DOMAIN_ERROR_STATUS: Readonly<Record<DomainErrorCode, HttpStatus>> 
   [DomainErrorCode.WeakPassword]: HttpStatus.BAD_REQUEST,
   [DomainErrorCode.PasswordReused]: HttpStatus.BAD_REQUEST,
   [DomainErrorCode.SelfResetNotAllowed]: HttpStatus.BAD_REQUEST,
+  [DomainErrorCode.RoleNotFound]: HttpStatus.NOT_FOUND,
+  [DomainErrorCode.RoleAlreadyExists]: HttpStatus.CONFLICT,
+  [DomainErrorCode.RoleProtected]: HttpStatus.BAD_REQUEST,
+  [DomainErrorCode.RoleInUse]: HttpStatus.CONFLICT,
+  [DomainErrorCode.UnknownPermission]: HttpStatus.BAD_REQUEST,
+  [DomainErrorCode.AdminOnlyPermission]: HttpStatus.BAD_REQUEST,
+  [DomainErrorCode.UserAlreadyExists]: HttpStatus.CONFLICT,
+  [DomainErrorCode.SelfModificationNotAllowed]: HttpStatus.BAD_REQUEST,
+  [DomainErrorCode.LastActiveAdmin]: HttpStatus.CONFLICT,
 };

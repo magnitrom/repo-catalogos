@@ -12,4 +12,13 @@ export enum DomainErrorCode {
   WeakPassword = 'WEAK_PASSWORD',
   PasswordReused = 'PASSWORD_REUSED',
   SelfResetNotAllowed = 'SELF_RESET_NOT_ALLOWED',
+  RoleNotFound = 'ROLE_NOT_FOUND',
+  RoleAlreadyExists = 'ROLE_ALREADY_EXISTS',
+  RoleProtected = 'ROLE_PROTECTED',
+  RoleInUse = 'ROLE_IN_USE',
+  UnknownPermission = 'UNKNOWN_PERMISSION',
+  AdminOnlyPermission = 'ADMIN_ONLY_PERMISSION',
+  UserAlreadyExists = 'USER_ALREADY_EXISTS',
+  SelfModificationNotAllowed = 'SELF_MODIFICATION_NOT_ALLOWED',
+  LastActiveAdmin = 'LAST_ACTIVE_ADMIN',
 }
