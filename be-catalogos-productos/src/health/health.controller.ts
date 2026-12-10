@@ -1,8 +1,10 @@
 import { Controller, Get, HttpStatus, Res } from '@nestjs/common';
 import type { Response } from 'express';
+import { Public } from '../auth/interfaces/http/auth.decorators';
 import { HealthStatus, Route } from '../common/enums';
 import { HealthService, type Health } from './health.service';
 
+@Public()
 @Controller(Route.Health)
 export class HealthController {
   constructor(private readonly health: HealthService) {}

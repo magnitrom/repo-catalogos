@@ -27,3 +27,12 @@ export const TemporaryPasswordFormat = {
  * existe, para tardar lo mismo que con una contraseña mala y no revelar qué usuarios existen.
  */
 export const DUMMY_PASSWORD_HASH = '$2b$12$mxnWszFn6H5zwORvBvLonuYBDZFliH3xFfnqbqnCTAfs.AOT0BopG';
+
+/** Esquema del header `Authorization` para clientes sin cookies (ADR-005). */
+export const BEARER_PREFIX = 'Bearer ';
+
+/** Algoritmo de firma del access token (enunciado: JWT HS256). */
+export const JWT_ALGORITHM = 'HS256';
+
+/** Algoritmo del hash con que se guarda el refresh token. */
+export const REFRESH_TOKEN_HASH_ALGORITHM = 'sha256';

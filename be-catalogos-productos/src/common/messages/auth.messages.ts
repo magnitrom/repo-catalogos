@@ -16,3 +16,11 @@ export const AUTH_ERROR_MESSAGES = {
   [DomainErrorCode.SelfResetNotAllowed]:
     'Para cambiar tu propia contraseña usa /auth/change-password',
 } as const;
+
+/** Textos del comando `npm run user:reset-password`. */
+export const RESET_PASSWORD_CLI_MESSAGES = {
+  usage: 'Uso: npm run user:reset-password -- <usuario>',
+  done: (username: string, temporaryPassword: string) =>
+    `Contraseña temporal de ${username}: ${temporaryPassword}\nSe muestra una sola vez. Deberá cambiarla al iniciar sesión.\n`,
+  failed: 'No se pudo restablecer la contraseña.',
+} as const;
