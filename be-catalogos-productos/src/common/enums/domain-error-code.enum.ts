@@ -22,4 +22,11 @@ export enum DomainErrorCode {
   UserAlreadyExists = 'USER_ALREADY_EXISTS',
   SelfModificationNotAllowed = 'SELF_MODIFICATION_NOT_ALLOWED',
   LastActiveAdmin = 'LAST_ACTIVE_ADMIN',
+  ProductNotFound = 'PRODUCT_NOT_FOUND',
+  CategoryNotFound = 'CATEGORY_NOT_FOUND',
+  UnknownCategory = 'UNKNOWN_CATEGORY',
+  UnknownSubCategory = 'UNKNOWN_SUB_CATEGORY',
+  SubCategoryMismatch = 'SUB_CATEGORY_MISMATCH',
+  DuplicateUpcCode = 'DUPLICATE_UPC_CODE',
+  UpcCodeImmutable = 'UPC_CODE_IMMUTABLE',
 }

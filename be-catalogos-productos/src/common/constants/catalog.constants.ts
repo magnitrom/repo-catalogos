@@ -2,6 +2,12 @@ import { CsvColumn } from '../enums/csv-column.enum';
 
 export const UPC_CODE_LENGTH = 12;
 
+/** Límites de un producto: descripción (diseño HU-02, 5.2) e `:id` dentro de `int4`. */
+export const ProductLimits = {
+  DescriptionMax: 200,
+  IdMax: 2_147_483_647,
+} as const;
+
 /** Separa el código de la categoría del resto en el código de subcategoría (`BEB-AGU`). */
 export const SUB_CATEGORY_SEPARATOR = '-';
 

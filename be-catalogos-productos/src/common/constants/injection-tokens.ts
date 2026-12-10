@@ -12,4 +12,6 @@ export const InjectionToken = {
   SessionTtlMs: Symbol('SessionTtlMs'),
   RoleRepository: Symbol('RoleRepository'),
   UserAdminRepository: Symbol('UserAdminRepository'),
+  ProductRepository: Symbol('ProductRepository'),
+  SubCategoryLookup: Symbol('SubCategoryLookup'),
 } as const;

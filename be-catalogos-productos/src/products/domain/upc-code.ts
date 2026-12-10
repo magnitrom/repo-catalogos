@@ -1,13 +1,13 @@
 import { Patterns, UPC_CODE_LENGTH } from '../../common/constants';
 import { DomainError } from '../../common/domain/domain-error';
-import { DomainErrorCode } from '../../common/enums';
+import { DomainErrorCode, ProductField } from '../../common/enums';
 import { ERROR_MESSAGES } from '../../common/messages';
 
 export class InvalidUpcCodeError extends DomainError {
   readonly code = DomainErrorCode.InvalidUpcCode;
 
   constructor(raw: string) {
-    super(ERROR_MESSAGES.invalidUpcCode(raw, UPC_CODE_LENGTH));
+    super(ERROR_MESSAGES.invalidUpcCode(raw, UPC_CODE_LENGTH), ProductField.UpcCode);
   }
 }
 
