@@ -45,6 +45,9 @@ Todos los cambios notables del Front se documentan aquí. El formato sigue
 
 ### Corregido
 
+- Con dos pestañas abiertas, la sesión ya no se cierra cuando ambas la renuevan a la vez: tras un
+  refresh rechazado se reintenta la petición una vez antes de volver al login (HU-03, ADR-019).
+
 ### Seguridad
 
 - El inicio de sesión envía las credenciales en el cuerpo de la petición, no en la URL (HU-03).
