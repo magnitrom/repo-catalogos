@@ -11,6 +11,9 @@ export const Patterns = {
   DayFirstDateTime: /^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})(?::(\d{2}))?$/,
   IsoMilliseconds: /\.\d{3}Z$/,
   NumericId: /^\d+$/,
+  /** Al menos una letra y un dígito en una contraseña nueva (cualquier alfabeto). */
+  PasswordLetter: /\p{L}/u,
+  PasswordDigit: /\p{Nd}/u,
   /** Duración de las variables de entorno: `30s`, `15m`, `8h`, `7d`. */
   Duration: /^(\d+)([smhd])$/,
   /** UUID en minúsculas o mayúsculas, como el `x-request-id` que acepta la API. */

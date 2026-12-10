@@ -12,3 +12,4 @@ export * from './permission.enum';
 export * from './persistence-status.enum';
 export * from './role.enum';
 export * from './route.enum';
+export * from './token-status.enum';

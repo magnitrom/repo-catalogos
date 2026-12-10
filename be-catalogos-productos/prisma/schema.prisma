@@ -82,14 +82,18 @@ model RolePermission {
 }
 
 model User {
-  id           Int       @id @default(autoincrement())
-  username     String    @unique(map: "uq_users_username") @db.VarChar(150)
-  passwordHash String    @map("password_hash") @db.VarChar(100)
-  roleId       Int       @map("role_id")
-  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(0)
-  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(0)
-  role         Role      @relation(fields: [roleId], references: [id], map: "fk_users_role_id")
-  sessions     Session[]
+  id                 Int       @id @default(autoincrement())
+  username           String    @unique(map: "uq_users_username") @db.VarChar(150)
+  passwordHash       String    @map("password_hash") @db.VarChar(100)
+  /// Contraseña temporal pendiente de cambio (ADR-020).
+  mustChangePassword Boolean   @default(false) @map("must_change_password")
+  /// Un usuario inactivo no puede entrar; se desactiva en vez de borrarse.
+  active             Boolean   @default(true)
+  roleId             Int       @map("role_id")
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(0)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(0)
+  role               Role      @relation(fields: [roleId], references: [id], map: "fk_users_role_id")
+  sessions           Session[]
 
   @@index([roleId], map: "ix_users_role_id")
   @@map("users")
