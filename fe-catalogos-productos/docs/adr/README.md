@@ -16,3 +16,4 @@ consecuencias y cómo se comprueba. Un ADR no se edita: se agrega otro que lo re
 | [ADR-015](ADR-015-unicidad-upc-en-la-api.md)             | Unicidad del UPC garantizada por la API        |
 | [ADR-019](ADR-019-sesiones-con-refresh-rotado.md)        | Access corto y sesiones con refresh rotado     |
 | [ADR-020](ADR-020-restablecer-con-cambio-obligatorio.md) | Restablecer con temporal de cambio obligatorio |
+| [ADR-021](ADR-021-upc-no-se-edita.md)                    | El UPC no se edita                             |

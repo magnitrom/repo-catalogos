@@ -83,6 +83,30 @@ curl -b c.txt -X PATCH $API/users/ana@prueba.local -H 'Content-Type: application
   -d '{"active":false}'                                            # cierra sus sesiones
 ```
 
+## Productos y catálogo
+
+admin crea, edita y elimina; manager solo consulta (HU-04). La auditoría (`dateAdded`,
+`updatedDate`, `addedBy`, `modifiedBy`) la pone la API con su reloj y el usuario de la sesión. El
+UPC es texto de 12 dígitos con los ceros a la izquierda y no se edita después del alta
+([ADR-021](docs/adr/ADR-021-upc-no-se-edita.md)). Los códigos de categoría y subcategoría se aceptan
+con espacios o minúsculas.
+
+```bash
+curl -b c.txt $API/categories
+curl -b c.txt $API/categories/BEB/subcategories
+curl -b c.txt $API/products
+curl -b c.txt -X POST $API/products -H 'Content-Type: application/json' \
+  -d '{"upcDescription":"Agua 600 ml","upcCode":"099999000001","categoryCode":"BEB","subCategoryCode":"BEB-AGU"}'
+curl -b c.txt -X PATCH $API/products/<id> -H 'Content-Type: application/json' \
+  -d '{"subCategoryCode":"BEB-JUG"}'                          # 200; updatedDate y modifiedBy cambian
+curl -b c.txt -X PATCH $API/products/<id> -H 'Content-Type: application/json' \
+  -d '{"upcCode":"731135748917"}'                             # 400: el UPC no se edita
+curl -b c.txt -X DELETE $API/products/<id>                    # 204
+```
+
+Ediciones concurrentes: no hay control de versiones; si dos personas editan el mismo producto, gana
+el último que guarda.
+
 ## Carga inicial
 
 `npm run db:load` lee `CSV_PATH`, evalúa cada fila con la política de importación
@@ -133,7 +157,7 @@ La API no arranca si falta alguna o tiene un formato inválido, y el mensaje nom
 ## Pruebas
 
 ```bash
-npm test                     # unitarias: carga, autenticación, usuarios y roles
+npm test                     # unitarias: carga, autenticación, usuarios, roles y productos
 npm run test:e2e             # requiere la base del compose migrada y cargada (db:load)
 npm run lint
 ```
@@ -162,20 +186,25 @@ equivalente completa.
 | 15  | Unicidad verificada en el Front           | Restricción única y 409                                                              | [015](docs/adr/ADR-015-unicidad-upc-en-la-api.md)                                                                    | Crear dos veces el mismo `upcCode`: 409                                                                                           |
 | 16  | Cargar todas las filas tal como vienen    | Cuarentena con resumen y reporte                                                     | [016](docs/adr/ADR-016-carga-con-cuarentena.md)                                                                      | `npm run db:load` dos veces: mismos conteos; reporte en `reports/`                                                                |
 | 17  | Dos roles fijos; el rol viaja en el token | Permisos en la base, leídos en cada petición; roles propios y usuarios desactivables | [018](docs/adr/ADR-018-rbac-en-base.md)                                                                              | Desactivar a un usuario con sesión abierta: su petición siguiente da 401                                                          |
+| 18  | Editar todos los campos del producto      | El UPC queda fijo desde el alta; se corrige eliminando y creando                     | [021](docs/adr/ADR-021-upc-no-se-edita.md)                                                                           | `PATCH /products/1` con otro `upcCode`: 400                                                                                       |
 
 ## Supuestos y decisiones
 
 Las decisiones técnicas de alcance local están en la sección 10 de la gobernanza (D-01 a D-08). Las
 que se tomen durante la implementación se agregan aquí con fecha, motivo y alternativa descartada.
 
-| Fecha      | Decisión                                                                                         | Motivo                                                                                            | Alternativa descartada                                          |
-| ---------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| 2026-12-09 | `@nestjs/config` fijado en 4.0.4                                                                 | La línea 12 se publica solo como ESM y el proyecto es CommonJS (Nest 11); Jest no la carga        | Migrar el proyecto a ESM o transformar `node_modules` en Jest   |
-| 2026-12-09 | `test:e2e` corre Jest con `--experimental-vm-modules`                                            | Prisma 7 carga su motor de consultas con `import()` dinámico, que Jest solo admite con esa opción | Simular la base en los e2e: dejaría sin probar la conexión real |
-| 2026-12-09 | Valores de dominio, parámetros y textos centralizados en `src/common/{enums,constants,messages}` | Un solo lugar para cambiar un texto o un valor; los motivos se agrupan por código y no por texto  | Constantes locales en cada archivo                              |
-| 2026-12-09 | La regla de capas se aplica con `no-restricted-imports` de ESLint                                | Cubre las dos reglas que importan (dominio y aplicación sin infraestructura) sin otra dependencia | `eslint-plugin-boundaries`, que la gobernanza mencionaba        |
-| 2026-12-09 | Un producto que ya existe por su UPC no se toca en la carga; uno borrado por la API reaparece    | No pisar en silencio las ediciones hechas desde la aplicación; el CSV es la fuente oficial        | Actualizar desde el CSV en cada carga                           |
-| 2026-12-09 | `@nestjs/jwt` 11.0.2 y `@nestjs/throttler` 6.8.0, versiones fijas                                | Líneas CommonJS compatibles con Nest 11, como `@nestjs/config`                                    | Las líneas siguientes, publicadas solo como ESM                 |
-| 2026-12-09 | Un solo guard global decide sesión, contraseña temporal y permiso, en ese orden                  | Seguro por defecto y un orden explícito; la decisión vive en el caso de uso `AuthenticateRequest` | Un guard por chequeo, con orden implícito entre ellos           |
-| 2026-12-09 | El último admin activo se protege bloqueando las filas de los admins en la misma transacción     | Dos admins que se desactivan a la vez no dejan la base sin administradores                        | Comprobar antes de actualizar, sin bloqueo                      |
-| 2026-12-09 | Una migración de datos da a `admin` los cuatro permisos de administración                        | Las bases ya cargadas los reciben con `db:migrate`, sin repetir la carga                          | Exigir `db:load` tras actualizar                                |
+| Fecha      | Decisión                                                                                         | Motivo                                                                                              | Alternativa descartada                                          |
+| ---------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| 2026-12-09 | `@nestjs/config` fijado en 4.0.4                                                                 | La línea 12 se publica solo como ESM y el proyecto es CommonJS (Nest 11); Jest no la carga          | Migrar el proyecto a ESM o transformar `node_modules` en Jest   |
+| 2026-12-09 | `test:e2e` corre Jest con `--experimental-vm-modules`                                            | Prisma 7 carga su motor de consultas con `import()` dinámico, que Jest solo admite con esa opción   | Simular la base en los e2e: dejaría sin probar la conexión real |
+| 2026-12-09 | Valores de dominio, parámetros y textos centralizados en `src/common/{enums,constants,messages}` | Un solo lugar para cambiar un texto o un valor; los motivos se agrupan por código y no por texto    | Constantes locales en cada archivo                              |
+| 2026-12-09 | La regla de capas se aplica con `no-restricted-imports` de ESLint                                | Cubre las dos reglas que importan (dominio y aplicación sin infraestructura) sin otra dependencia   | `eslint-plugin-boundaries`, que la gobernanza mencionaba        |
+| 2026-12-09 | Un producto que ya existe por su UPC no se toca en la carga; uno borrado por la API reaparece    | No pisar en silencio las ediciones hechas desde la aplicación; el CSV es la fuente oficial          | Actualizar desde el CSV en cada carga                           |
+| 2026-12-09 | `@nestjs/jwt` 11.0.2 y `@nestjs/throttler` 6.8.0, versiones fijas                                | Líneas CommonJS compatibles con Nest 11, como `@nestjs/config`                                      | Las líneas siguientes, publicadas solo como ESM                 |
+| 2026-12-09 | Un solo guard global decide sesión, contraseña temporal y permiso, en ese orden                  | Seguro por defecto y un orden explícito; la decisión vive en el caso de uso `AuthenticateRequest`   | Un guard por chequeo, con orden implícito entre ellos           |
+| 2026-12-09 | El último admin activo se protege bloqueando las filas de los admins en la misma transacción     | Dos admins que se desactivan a la vez no dejan la base sin administradores                          | Comprobar antes de actualizar, sin bloqueo                      |
+| 2026-12-09 | Una migración de datos da a `admin` los cuatro permisos de administración                        | Las bases ya cargadas los reciben con `db:migrate`, sin repetir la carga                            | Exigir `db:load` tras actualizar                                |
+| 2026-12-09 | `added_by` y `modified_by` pasan a 150 caracteres                                                | Guardan el usuario completo y `POST /users` admite usuarios de hasta 150                            | Recortar el usuario en la auditoría                             |
+| 2026-12-09 | Ediciones concurrentes: gana el último que guarda                                                | Un solo admin edita en la práctica; un control de versiones exigiría cambiar el contrato y el Front | Control optimista con versión o `updatedDate` en la edición     |
+| 2026-12-09 | Categoría o subcategoría inexistente en el cuerpo → 400, no 404                                  | La ruta existe; lo que falla es un dato del formulario, que el Front marca por `details`            | 404, que el Front confundiría con un producto inexistente       |
+| 2026-12-09 | Las pruebas e2e tienen 30 s por prueba                                                           | Corren en paralelo con bcrypt de costo real; algunas superaban los 5 s por defecto                  | Correrlas en serie (cuatro veces más lento)                     |

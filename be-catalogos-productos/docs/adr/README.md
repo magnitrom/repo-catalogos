@@ -25,3 +25,4 @@ consecuencias y cómo se comprueba. Un ADR no se edita: se agrega otro que lo re
 | [ADR-018](ADR-018-rbac-en-base.md)                       | Roles y permisos en la base, leídos en cada petición |
 | [ADR-019](ADR-019-sesiones-con-refresh-rotado.md)        | Access corto y sesiones con refresh rotado           |
 | [ADR-020](ADR-020-restablecer-con-cambio-obligatorio.md) | Restablecer con temporal de cambio obligatorio       |
+| [ADR-021](ADR-021-upc-no-se-edita.md)                    | El UPC no se edita                                   |
