@@ -34,6 +34,8 @@ Todos los cambios notables de la API se documentan aquí. El formato sigue
   total de resultados para numerar las páginas; la búsqueda de productos no distingue mayúsculas ni
   tildes y encuentra también por parte del UPC (HU-02, HU-03).
 - Las categorías y subcategorías informan cuántos productos tienen (HU-02).
+- La API puede levantarse en el compose con `docker compose --profile api up -d --build`; aplica las
+  migraciones al arrancar y usa `/health` como healthcheck (HU-E2).
 
 ### Cambiado
 

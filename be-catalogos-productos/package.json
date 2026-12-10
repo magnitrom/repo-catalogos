@@ -19,6 +19,7 @@
     "db:migrate": "prisma migrate deploy",
     "db:migrate:dev": "prisma migrate dev",
     "db:load": "nest start --entryFile load/interfaces/cli/load.main",
+    "db:load:prod": "node dist/load/interfaces/cli/load.main",
     "user:reset-password": "nest build && node dist/auth/interfaces/cli/reset-password.main.js"
   },
   "dependencies": {
