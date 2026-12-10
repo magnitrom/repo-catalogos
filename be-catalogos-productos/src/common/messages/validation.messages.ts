@@ -19,6 +19,9 @@ export const VALIDATION_MESSAGES = {
   upcCode: () =>
     `debe ser texto de exactamente ${UPC_CODE_LENGTH} dígitos; se conservan los ceros a la izquierda`,
   positiveInteger: () => 'debe ser un entero positivo',
+  integerRange: (min: number, max: number) => () =>
+    `debe ser un número entero entre ${min} y ${max}`,
+  oneOf: (values: readonly string[]) => () => `debe ser uno de: ${values.join(', ')}`,
   maxLength: ({ constraints }: ValidationContext) =>
     `no puede superar ${String(constraints[0])} caracteres`,
 } as const;

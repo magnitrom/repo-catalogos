@@ -50,6 +50,8 @@ describe('Productos (e2e)', () => {
     };
   };
   const productOf = (res: request.Response) => res.body as ProductBody;
+  const pageOf = (res: request.Response) =>
+    res.body as { items: ProductBody[]; total: number; page: number; pageSize: number };
   const removeTestProducts = () =>
     app.get(PrismaService).product.deleteMany({ where: { upcCode: { startsWith: UPC_PREFIX } } });
 
@@ -72,11 +74,106 @@ describe('Productos (e2e)', () => {
     await app.close();
   });
 
-  it('lista al menos los 111 productos del CSV ordenados por id', async () => {
-    const res = await as(admin).get('/products').expect(200);
-    const ids = (res.body as ProductBody[]).map((p) => p.id);
-    expect(ids.length).toBeGreaterThanOrEqual(111);
-    expect(ids).toEqual([...ids].sort((a, b) => a - b));
+  describe('Listado', () => {
+    const list = async (query = '') => pageOf(await as(admin).get(`/products${query}`).expect(200));
+    const plain = (text: string) =>
+      text
+        .normalize('NFD')
+        .replace(/\p{Diacritic}/gu, '')
+        .toLowerCase();
+
+    it('sin parámetros devuelve la primera página de 20 ordenada por id', async () => {
+      const page = await list();
+      expect(page).toMatchObject({ page: 1, pageSize: 20 });
+      expect(page.total).toBeGreaterThanOrEqual(111);
+      const ids = page.items.map((p) => p.id);
+      expect(ids).toHaveLength(20);
+      expect(ids).toEqual([...ids].sort((a, b) => a - b));
+    });
+
+    it('pagina con offset: la página 2 de 5 son los ítems 6 a 10', async () => {
+      const ten = await list('?pageSize=10&page=1');
+      const second = await list('?pageSize=5&page=2');
+      expect(second.items.map((p) => p.id)).toEqual(ten.items.slice(5).map((p) => p.id));
+      expect(second.total).toBe(ten.total);
+    });
+
+    it.each(['azucar', 'AZÚCAR'])('busca %p sin mayúsculas ni tildes', async (q) => {
+      const page = await list(`?q=${encodeURIComponent(q)}`);
+      expect(page.total).toBeGreaterThan(0);
+      for (const p of page.items) expect(plain(p.upcDescription ?? '')).toContain('azucar');
+    });
+
+    it('busca por parte del UPC', async () => {
+      const page = await list('?q=0104&pageSize=100');
+      expect(page.items.map((p) => p.upcCode)).toContain('010433218194');
+      for (const p of page.items) expect(p.upcCode).toContain('0104');
+    });
+
+    it.each(['%25', '_', '%5C'])('trata %p como texto literal', async (q) => {
+      expect((await list(`?q=${q}`)).total).toBe(0);
+    });
+
+    it('una búsqueda de solo espacios no filtra', async () => {
+      expect((await list('?q=%20%20')).total).toBe((await list()).total);
+    });
+
+    it('filtra por categoría y subcategoría normalizando el código', async () => {
+      const byCategory = await list('?categoryCode=%20beb%20&pageSize=100');
+      expect(byCategory.total).toBeGreaterThan(0);
+      for (const p of byCategory.items) expect(p.categoryCode).toBe('BEB');
+      const bySub = await list('?subCategoryCode=BEB-AGU&pageSize=100');
+      expect(bySub.total).toBeGreaterThan(0);
+      for (const p of bySub.items) expect(p.subCategoryCode).toBe('BEB-AGU');
+      expect((await list('?categoryCode=ZZZ')).total).toBe(0);
+    });
+
+    it('ordena por fecha de modificación descendente', async () => {
+      const dates = (await list('?sort=updatedDate&order=desc&pageSize=100')).items.map(
+        (p) => p.updatedDate,
+      );
+      expect(dates).toEqual([...dates].sort().reverse());
+    });
+
+    it('ordena la descripción en español con los null al final, y al principio en desc', async () => {
+      const asc = (await list('?sort=upcDescription&pageSize=100&page=1')).items;
+      const texts = asc.map((p) => p.upcDescription).filter((d): d is string => d !== null);
+      expect(texts).toEqual([...texts].sort((a, b) => a.localeCompare(b, 'es')));
+      const all = await list('?sort=upcDescription&pageSize=100&page=2');
+      expect(all.items.at(-1)?.upcDescription ?? null).toBeNull();
+      const desc = await list('?sort=upcDescription&order=desc&pageSize=1');
+      expect(desc.items[0]?.upcDescription).toBeNull();
+    });
+
+    it('recorrer las páginas no repite ni pierde filas', async () => {
+      const q = '?sort=updatedDate&order=desc';
+      const pages = await Promise.all([1, 2, 3].map((n) => list(`${q}&pageSize=7&page=${n}`)));
+      const whole = await list(`${q}&pageSize=21`);
+      expect(pages.flatMap((p) => p.items.map((i) => i.id))).toEqual(whole.items.map((i) => i.id));
+    });
+
+    it('una página fuera de rango responde vacía con el total real', async () => {
+      const page = await list('?page=999');
+      expect(page.items).toEqual([]);
+      expect(page.total).toBe((await list()).total);
+    });
+
+    it.each([
+      ['pageSize=101', 'pageSize'],
+      ['pageSize=0', 'pageSize'],
+      ['page=0', 'page'],
+      ['page=1e3', 'page'],
+      ['page=1.5', 'page'],
+      ['sort=password', 'sort'],
+      ['order=up', 'order'],
+      [`q=${'x'.repeat(101)}`, 'q'],
+      ['color=rojo', 'color'],
+      ['page=1&page=2', 'page'],
+      ['q=a&q=b', 'q'],
+    ])('rechaza %p con 400 en ese parámetro', async (query, field) => {
+      const res = await as(admin).get(`/products?${query}`).expect(400);
+      expect(errorOf(res).details?.map((d) => d.field)).toContain(field);
+    });
   });
 
   it('recorre crear, leer, PUT, PATCH y DELETE con la auditoría del servidor', async () => {
@@ -229,7 +326,7 @@ describe('Productos (e2e)', () => {
   it('HU-04: manager lee pero no escribe productos', async () => {
     const { id } = productOf(await as(admin).post('/products', valid).expect(201));
     const url = `/products/${id}`;
-    await as(manager).get('/products').expect(200);
+    expect(pageOf(await as(manager).get('/products').expect(200)).total).toBeGreaterThan(0);
     await as(manager).get(url).expect(200);
     const writes = await Promise.all([
       as(manager).post('/products', { ...valid, upcCode: upc(6) }),

@@ -1,6 +1,12 @@
+import type { Page } from '../../common/domain/page';
 import type { ProductRecord, SubCategoryRef } from '../domain/product';
 import { DuplicateUpcCodeError, ProductNotFoundError } from '../domain/products.errors';
-import type { NewProduct, ProductChanges, ProductRepository } from './product-repository.port';
+import type {
+  NewProduct,
+  ProductChanges,
+  ProductListQuery,
+  ProductRepository,
+} from './product-repository.port';
 import type { SubCategoryLookup } from './sub-category-lookup.port';
 
 /** Dobles en memoria para los casos de uso de `products`. No se compilan a `dist`. */
@@ -27,6 +33,8 @@ export class InMemoryCatalog implements SubCategoryLookup {
 
 export class InMemoryProductRepository implements ProductRepository {
   readonly products: ProductRecord[] = [];
+  /** Última consulta del listado: el filtrado real lo prueba la e2e contra la base. */
+  lastListQuery?: ProductListQuery;
   /** Simula que otra alta ganó la carrera entre la consulta y el insert. */
   failNextCreateAsDuplicate = false;
 
@@ -48,8 +56,11 @@ export class InMemoryProductRepository implements ProductRepository {
     return { ...record };
   }
 
-  list(): Promise<ProductRecord[]> {
-    return Promise.resolve(this.products.map((p) => ({ ...p })));
+  list(query: ProductListQuery): Promise<Page<ProductRecord>> {
+    this.lastListQuery = query;
+    const { page, pageSize } = query.page;
+    const items = this.products.map((p) => ({ ...p }));
+    return Promise.resolve({ items, total: items.length, page, pageSize });
   }
 
   findById(id: number): Promise<ProductRecord | null> {

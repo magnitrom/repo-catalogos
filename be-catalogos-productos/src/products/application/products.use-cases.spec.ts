@@ -1,4 +1,5 @@
 import { FixedClock, NOW } from '../../auth/application/auth.test-doubles';
+import { ProductSortField, SortOrder } from '../../common/enums';
 import {
   DuplicateUpcCodeError,
   ProductNotFoundError,
@@ -241,10 +242,21 @@ describe('UpdateProduct.patch', () => {
 });
 
 describe('GetProduct, ListProducts y DeleteProduct', () => {
-  it('lista los productos', async () => {
+  it('lista pasando al repositorio la búsqueda parseada, los filtros y la página', async () => {
     const { list, repo } = setup();
-    repo.seed({ upcCode: UPC });
-    await expect(list.execute()).resolves.toHaveLength(1);
+    const page = {
+      page: 2,
+      pageSize: 5,
+      sort: ProductSortField.UpdatedDate,
+      order: SortOrder.Desc,
+    };
+    await list.execute({ q: ' 0104 ', categoryCode: 'BEB', subCategoryCode: 'BEB-AGU', page });
+    expect(repo.lastListQuery).toEqual({
+      search: { text: '0104', upcDigits: '0104' },
+      categoryCode: 'BEB',
+      subCategoryCode: 'BEB-AGU',
+      page,
+    });
   });
 
   it('obtiene un producto por id', async () => {

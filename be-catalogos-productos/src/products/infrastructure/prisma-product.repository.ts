@@ -1,11 +1,14 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaErrorCode } from '../../common/enums';
+import { offsetOf, type Page } from '../../common/domain/page';
+import { PrismaErrorCode, ProductSortField, SortOrder } from '../../common/enums';
 import { isPrismaError } from '../../common/infrastructure/prisma-errors';
 import { PrismaService } from '../../common/infrastructure/prisma.service';
-import type { Prisma } from '../../generated/prisma/client';
+import { escapeLike } from '../../common/infrastructure/sql-like';
+import { Prisma } from '../../generated/prisma/client';
 import type {
   NewProduct,
   ProductChanges,
+  ProductListQuery,
   ProductRepository,
 } from '../application/product-repository.port';
 import type { ProductRecord } from '../domain/product';
@@ -32,16 +35,85 @@ function toRecord(row: ProductRow): ProductRecord {
   };
 }
 
+/**
+ * Columna SQL de cada campo ordenable. Es la única vía por la que el orden llega al SQL: el texto
+ * del cliente solo elige una clave de esta tabla. El texto libre se ordena en español.
+ */
+const SORT_COLUMN: Readonly<Record<ProductSortField, Prisma.Sql>> = {
+  [ProductSortField.Id]: Prisma.sql`p.id`,
+  [ProductSortField.UpcCode]: Prisma.sql`p.upc_code`,
+  [ProductSortField.UpcDescription]: Prisma.sql`p.upc_description COLLATE "es-x-icu"`,
+  [ProductSortField.CategoryCode]: Prisma.sql`c.code`,
+  [ProductSortField.SubCategoryCode]: Prisma.sql`s.code`,
+  [ProductSortField.DateAdded]: Prisma.sql`p.date_added`,
+  [ProductSortField.UpdatedDate]: Prisma.sql`p.updated_date`,
+  [ProductSortField.AddedBy]: Prisma.sql`p.added_by COLLATE "es-x-icu"`,
+  [ProductSortField.ModifiedBy]: Prisma.sql`p.modified_by COLLATE "es-x-icu"`,
+};
+
+/** Sentido y lugar de los `null`: al final en `asc`, al principio en `desc`. */
+const DIRECTION: Readonly<Record<SortOrder, Prisma.Sql>> = {
+  [SortOrder.Asc]: Prisma.sql`ASC NULLS LAST`,
+  [SortOrder.Desc]: Prisma.sql`DESC NULLS FIRST`,
+};
+
+const FROM_PRODUCTS = Prisma.sql`
+  FROM products p
+  JOIN sub_categories s ON s.id = p.sub_category_id
+  JOIN categories c ON c.id = s.category_id`;
+
+interface ProductListRow {
+  id: number;
+  upcDescription: string | null;
+  upcCode: string;
+  categoryCode: string;
+  subCategoryCode: string;
+  dateAdded: Date;
+  updatedDate: Date;
+  addedBy: string;
+  modifiedBy: string;
+}
+
+/** Condiciones de búsqueda y filtros, con todos los valores como parámetros enlazados. */
+function whereOf({ search, categoryCode, subCategoryCode }: ProductListQuery): Prisma.Sql {
+  const conditions: Prisma.Sql[] = [];
+  if (search) {
+    const text = Prisma.sql`unaccent(lower(p.upc_description)) LIKE unaccent(lower(${`%${escapeLike(search.text)}%`})) ESCAPE '\\'`;
+    conditions.push(
+      search.upcDigits ? Prisma.sql`(${text} OR p.upc_code LIKE ${`%${search.upcDigits}%`})` : text,
+    );
+  }
+  if (categoryCode) conditions.push(Prisma.sql`c.code = ${categoryCode}`);
+  if (subCategoryCode) conditions.push(Prisma.sql`s.code = ${subCategoryCode}`);
+  return conditions.length ? Prisma.sql`WHERE ${Prisma.join(conditions, ' AND ')}` : Prisma.empty;
+}
+
 @Injectable()
 export class PrismaProductRepository implements ProductRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async list(): Promise<ProductRecord[]> {
-    const rows = await this.prisma.product.findMany({
-      include: WITH_CATEGORY,
-      orderBy: { id: 'asc' },
-    });
-    return rows.map(toRecord);
+  /**
+   * SQL propio porque Prisma no expresa `unaccent` ni la intercalación. El total va en una consulta
+   * aparte: una página fuera de rango no trae filas pero sí debe informar el total.
+   */
+  async list(query: ProductListQuery): Promise<Page<ProductRecord>> {
+    const where = whereOf(query);
+    const { page, pageSize, sort, order } = query.page;
+    const direction = DIRECTION[order];
+    const [[counted], items] = await Promise.all([
+      this.prisma.$queryRaw<
+        [{ total: bigint }]
+      >`SELECT count(*) AS total ${FROM_PRODUCTS} ${where}`,
+      this.prisma.$queryRaw<ProductListRow[]>`
+        SELECT p.id, p.upc_description AS "upcDescription", p.upc_code AS "upcCode",
+               c.code AS "categoryCode", s.code AS "subCategoryCode",
+               p.date_added AS "dateAdded", p.updated_date AS "updatedDate",
+               p.added_by AS "addedBy", p.modified_by AS "modifiedBy"
+        ${FROM_PRODUCTS} ${where}
+        ORDER BY ${SORT_COLUMN[sort]} ${direction}, p.id ${direction}
+        LIMIT ${pageSize} OFFSET ${offsetOf(query.page)}`,
+    ]);
+    return { items, total: Number(counted.total), page, pageSize };
   }
 
   async findById(id: number): Promise<ProductRecord | null> {
