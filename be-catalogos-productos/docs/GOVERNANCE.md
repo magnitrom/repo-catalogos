@@ -74,7 +74,7 @@ se documenta en un ADR y se lista en «Diferencias con el enunciado» del README
 | `src/<módulo>/interfaces/http/`   | Controladores delgados, DTO, guards, decoradores. | Lógica: solo traduce y delega.    |
 | `src/<módulo>/interfaces/cli/`    | Comandos (`db:load`, `user:reset-password`).      | Lógica: solo invoca casos de uso. |
 | `src/<módulo>/<módulo>.module.ts` | Enlaza puertos con adaptadores por tokens.        | Lógica.                           |
-| `src/common/`                     | Filtro global de errores, interceptor de request  | Nada de un módulo concreto.       |
+| `src/common/`                     | Filtro global de errores, middleware de request   | Nada de un módulo concreto.       |
 |                                   | id, utilidades compartidas por tres o más.        |                                   |
 | `src/common/enums/`               | Todo valor de dominio con nombre: resultados,     | Valores sueltos en el código.     |
 |                                   | motivos, roles, permisos, variables, rutas.       |                                   |
@@ -88,15 +88,21 @@ se documenta en un ADR y se lista en «Diferencias con el enunciado» del README
 | `test/`                           | Pruebas e2e (`*.e2e-spec.ts`).                    | Pruebas unitarias (van junto al   |
 |                                   |                                                   | archivo).                         |
 
-Módulos: `auth`, `products`, `catalog`, `load`, `health`.
+Módulos: `auth`, `users`, `products`, `catalog`, `load`, `health`.
 
 | Módulo     | Capas completas | Casos de uso y puertos                                                 |
 | ---------- | --------------- | ---------------------------------------------------------------------- |
 | `products` | Sí              | `CreateProduct`, `UpdateProduct`, `DeleteProduct`, `GetProduct`,       |
 |            |                 | `ListProducts`; puertos `ProductRepository`, `CatalogRepository`,      |
 |            |                 | `Clock`.                                                               |
-| `auth`     | Sí              | `Login`, `ResetPassword`; puertos `UserRepository`, `TokenService`,    |
-|            |                 | `PasswordHasher`.                                                      |
+| `auth`     | Sí              | `Login`, `RefreshSession`, `Logout`, `AuthenticateRequest`,            |
+|            |                 | `ChangePassword`, `ResetPassword`; puertos `UserRepository`,           |
+|            |                 | `SessionRepository`, `TokenService`, `PasswordHasher`, `Clock`,        |
+|            |                 | `RandomSource`.                                                        |
+| `users`    | Sí              | `ListPermissions`, `ListRoles`, `GetRole`, `CreateRole`, `UpdateRole`, |
+|            |                 | `DeleteRole`, `ListUsers`, `GetUser`, `CreateUser`, `UpdateUser`;      |
+|            |                 | puertos `RoleRepository`, `UserAdminRepository` y, de `auth`,          |
+|            |                 | `SessionRepository`, `PasswordHasher`, `RandomSource`.                 |
 | `load`     | Sí              | `LoadCatalog`; puertos `CatalogSource`, `CatalogRepository`,           |
 |            |                 | `ProductRepository`, `UserRepository`, `PasswordHasher`, `LoadReport`. |
 | `catalog`  | No              | Servicio simple de lectura de categorías y subcategorías. Sin reglas   |
@@ -152,18 +158,31 @@ memoria → adaptador real → controlador, DTO y guard → módulo → OpenAPI,
 Rutas del PDF salvo las cambiadas por ADR (login, logout, eliminar, carga). El Front consume este
 contrato desde `/docs` (OpenAPI).
 
-| Método      | Ruta                                      | Token | Rol            | ADR |
-| ----------- | ----------------------------------------- | ----- | -------------- | --- |
-| POST        | `/auth/login`                             | No    | —              | 001 |
-| POST        | `/auth/logout`                            | Sí    | admin, manager | 004 |
-| GET         | `/products`                               | Sí    | admin, manager |     |
-| GET         | `/products/:id`                           | Sí    | admin, manager |     |
-| POST        | `/products`                               | Sí    | admin          |     |
-| PUT / PATCH | `/products/:id`                           | Sí    | admin          |     |
-| DELETE      | `/products/:id`                           | Sí    | admin          | 010 |
-| GET         | `/categories`                             | Sí    | admin, manager |     |
-| GET         | `/categories/:categoryCode/subcategories` | Sí    | admin, manager |     |
-| GET         | `/health`                                 | No    | —              |     |
+Seguro por defecto: toda ruta exige sesión salvo las marcadas `@Public()`; cada una exige un permiso
+concreto, no un rol (ADR-018). `admin` tiene todos; `manager`, `products:read` y `catalog:read`.
+
+| Método            | Ruta                                      | Acceso                       | ADR      |
+| ----------------- | ----------------------------------------- | ---------------------------- | -------- |
+| POST              | `/auth/login`                             | Público, 5 por minuto por IP | 001, 007 |
+| POST              | `/auth/refresh`                           | Cookie, 5 por minuto por IP  | 019      |
+| POST              | `/auth/logout`                            | Público; revoca la sesión    | 019      |
+| GET               | `/auth/me`                                | Sesión                       |          |
+| POST              | `/auth/change-password`                   | Sesión                       | 020      |
+| POST              | `/auth/users/:username/reset-password`    | `users:reset-password`       | 020      |
+| GET               | `/permissions`, `/roles`, `/roles/:code`  | `roles:read`                 | 018      |
+| POST, PUT, DELETE | `/roles`, `/roles/:code`                  | `roles:manage`               | 018      |
+| GET               | `/users`, `/users/:username`              | `users:read`                 | 018      |
+| POST, PATCH       | `/users`, `/users/:username`              | `users:manage`               | 018      |
+| GET               | `/products`, `/products/:id`              | `products:read`              |          |
+| POST              | `/products`                               | `products:create`            |          |
+| PUT / PATCH       | `/products/:id`                           | `products:update`            |          |
+| DELETE            | `/products/:id`                           | `products:delete`            | 010      |
+| GET               | `/categories`                             | `catalog:read`               |          |
+| GET               | `/categories/:categoryCode/subcategories` | `catalog:read`               |          |
+| GET               | `/health`                                 | Público                      |          |
+
+Con una contraseña temporal pendiente de cambio solo responden `/auth/me`, `/auth/refresh`,
+`/auth/logout` y `/auth/change-password` (ADR-020).
 
 - La carga inicial no tiene endpoint: `npm run db:load` (ADR-012).
 - Token: cookie `access_token` (httpOnly) o `Authorization: Bearer` en cualquier método. Nunca en el
@@ -175,16 +194,19 @@ contrato desde `/docs` (OpenAPI).
 - Un solo formato de error desde el filtro global:
   `{ statusCode, error, message, requestId, details? }`.
 
-| Código | Cuándo                                             | `message` dice                        |
-| ------ | -------------------------------------------------- | ------------------------------------- |
-| 400    | Campo obligatorio ausente o inválido               | Qué campo y qué formato se espera     |
-| 401    | Sin token, token inválido o vencido, login fallido | Un solo mensaje para login (ADR-007); |
-|        |                                                    | «La sesión expiró…» si venció         |
-| 403    | Rol sin permiso                                    | Qué rol hace falta                    |
-| 404    | Producto, categoría o subcategoría inexistente     | Qué no existe                         |
-| 409    | `upcCode` duplicado                                | «El código UPC ya existe» (ADR-015)   |
-| 500    | Error inesperado                                   | Genérico; detalle en log por          |
-|        |                                                    | `requestId` (ADR-008)                 |
+| Código | Cuándo                                             | `message` dice                         |
+| ------ | -------------------------------------------------- | -------------------------------------- |
+| 400    | Campo obligatorio ausente o inválido               | Qué campo y qué formato se espera      |
+| 401    | Sin token, token inválido o vencido, login fallido | Un solo mensaje para login (ADR-007);  |
+|        |                                                    | «La sesión expiró…» si venció          |
+| 403    | Sin el permiso, o contraseña temporal pendiente    | «No tienes permiso para esta acción» o |
+|        |                                                    | «Debes cambiar tu contraseña…»         |
+| 404    | Producto, categoría, subcategoría, usuario o rol   | Qué no existe                          |
+| 409    | `upcCode` duplicado; usuario o rol existente; rol  | «El código UPC ya existe» (ADR-015);   |
+|        | con usuarios; último admin activo                  | el motivo en los demás                 |
+| 429    | Más de 5 intentos por minuto en login o refresh    | «Demasiados intentos…»                 |
+| 500    | Error inesperado                                   | Genérico; detalle en log por           |
+|        |                                                    | `requestId` (ADR-008)                  |
 
 ### 4.4 Base de datos
 
@@ -195,7 +217,9 @@ contrato desde `/docs` (OpenAPI).
   `uq_categories_code`, `uq_sub_categories_code`, `uq_users_username`,
   `fk_products_sub_category_id`, `fk_sub_categories_category_id`.
 - `products.upc_code` es `varchar(12)` con `chk_products_upc_code` (ADR-013).
-- `users.password_hash`, nunca `password` (ADR-006).
+- `users.password_hash`, nunca `password` (ADR-006). `users.must_change_password` (ADR-020) y
+  `users.active`: quitar el acceso es desactivar, no borrar (ADR-018).
+- Sesiones en `sessions` y `refresh_tokens`; del refresh solo se guarda su SHA-256 (ADR-019).
 - Auditoría en `timestamptz` UTC: `date_added`, `updated_date`, `added_by`, `modified_by`.
 - `source_id`: el `Id` del CSV, informativo y no único (el CSV repite Ids). La idempotencia de la
   carga usa `upc_code` (decisión D-05).
@@ -214,24 +238,25 @@ contrato desde `/docs` (OpenAPI).
 | `test:e2e`            | Pruebas e2e con supertest contra la BD de desarrollo    |
 | `db:migrate`          | Aplica migraciones pendientes                           |
 | `db:load`             | Ejecuta la carga inicial y muestra el resumen (ADR-012) |
-| `user:reset-password` | Restablece la contraseña de un usuario (ADR-006)        |
+| `user:reset-password` | Restablece la contraseña de un usuario (ADR-020)        |
 
 ### 4.6 Configuración
 
 Validada al arrancar en `src/config/` con `class-validator` (la misma librería que los DTO; una sola
 librería por necesidad). `.env.example` completo y comentado; `.env` no se versiona (ADR-011).
 
-| Variable               | Por defecto             | Para qué                                      |
-| ---------------------- | ----------------------- | --------------------------------------------- |
-| `DATABASE_URL`         | la del compose          | Conexión a PostgreSQL                         |
-| `PORT`                 | `3000`                  | Puerto de la API                              |
-| `JWT_SECRET`           | valor de prueba         | Firma HS256; solo en el servidor (ADR-002)    |
-| `JWT_EXPIRES_IN`       | `8h`                    | Expiración del token y de la cookie (ADR-003) |
-| `COOKIE_SECURE`        | `false`                 | `Secure` en la cookie; `true` fuera de local  |
-| `CORS_ORIGIN`          | `http://localhost:3001` | Único origen permitido (ADR-009)              |
-| `EXPOSE_ERROR_DETAILS` | `false`                 | Detalle de errores en la respuesta (ADR-008)  |
-| `CSV_PATH`             | `../data/productos.csv` | Fuente de la carga inicial                    |
-| `LOG_LEVEL`            | `log`                   | Nivel del logger                              |
+| Variable               | Por defecto             | Para qué                                     |
+| ---------------------- | ----------------------- | -------------------------------------------- |
+| `DATABASE_URL`         | la del compose          | Conexión a PostgreSQL                        |
+| `PORT`                 | `3000`                  | Puerto de la API                             |
+| `JWT_SECRET`           | valor de prueba         | Firma HS256; solo en el servidor (ADR-002)   |
+| `JWT_EXPIRES_IN`       | `15m`                   | Vida del access token (ADR-019)              |
+| `REFRESH_EXPIRES_IN`   | `7d`                    | Vida de la sesión y de las cookies (ADR-019) |
+| `COOKIE_SECURE`        | `false`                 | `Secure` en la cookie; `true` fuera de local |
+| `CORS_ORIGIN`          | `http://localhost:3001` | Único origen permitido (ADR-009)             |
+| `EXPOSE_ERROR_DETAILS` | `false`                 | Detalle de errores en la respuesta (ADR-008) |
+| `CSV_PATH`             | `../data/productos.csv` | Fuente de la carga inicial                   |
+| `LOG_LEVEL`            | `log`                   | Nivel del logger                             |
 
 ## 5. Calidad
 
@@ -364,22 +389,22 @@ lista en «Diferencias con el enunciado» del README. Análisis previo en
   README. Un ADR no se edita; se agrega otro que lo reemplaza.
 - Decisión técnica de alcance local: fila en esta tabla con su motivo.
 
-| ID   | Decisión                                                                                  |
-| ---- | ----------------------------------------------------------------------------------------- |
-| D-01 | ORM: Prisma. Migraciones declarativas y cliente tipado; descartado TypeORM.               |
-| D-02 | Hexagonal en `products`, `auth` y `load` (tienen reglas). `catalog` y `health` son        |
-|      | servicios simples: no tienen reglas y la arquitectura completa costaría más de lo         |
-|      | que ahorra.                                                                               |
-| D-03 | Identificadores en inglés (NestJS, Prisma y el contrato ya lo son). Commits,              |
-|      | documentación y mensajes al usuario en español (el PDF y el evaluador).                   |
-| D-04 | `id` de producto: entero autoincremental. El PDF usa `/products/:id` y «un Id que no      |
-|      | existe → 404»; un UUID no aporta y complica las pruebas a mano.                           |
-| D-05 | Idempotencia de la carga por `upc_code`; `source_id` solo informativo (el CSV repite      |
-|      | el Id 2 y el Id 50).                                                                      |
-| D-06 | Listado sin paginar (ver sección 6).                                                      |
-| D-08 | La API corre fuera del compose con `npm run start:dev`; el compose queda como se recibió. |
-| D-07 | Comandos de consola (`db:load`, `user:reset-password`) como `interfaces/cli/` dentro      |
-|      | del módulo dueño, invocando el mismo caso de uso que usaría un controlador.               |
+| ID   | Decisión                                                                                    |
+| ---- | ------------------------------------------------------------------------------------------- |
+| D-01 | ORM: Prisma. Migraciones declarativas y cliente tipado; descartado TypeORM.                 |
+| D-02 | Hexagonal en `products`, `auth`, `users` y `load` (tienen reglas). `catalog` y `health` son |
+|      | servicios simples: no tienen reglas y la arquitectura completa costaría más de lo           |
+|      | que ahorra.                                                                                 |
+| D-03 | Identificadores en inglés (NestJS, Prisma y el contrato ya lo son). Commits,                |
+|      | documentación y mensajes al usuario en español (el PDF y el evaluador).                     |
+| D-04 | `id` de producto: entero autoincremental. El PDF usa `/products/:id` y «un Id que no        |
+|      | existe → 404»; un UUID no aporta y complica las pruebas a mano.                             |
+| D-05 | Idempotencia de la carga por `upc_code`; `source_id` solo informativo (el CSV repite        |
+|      | el Id 2 y el Id 50).                                                                        |
+| D-06 | Listado sin paginar (ver sección 6).                                                        |
+| D-08 | La API corre fuera del compose con `npm run start:dev`; el compose queda como se recibió.   |
+| D-07 | Comandos de consola (`db:load`, `user:reset-password`) como `interfaces/cli/` dentro        |
+|      | del módulo dueño, invocando el mismo caso de uso que usaría un controlador.                 |
 
 ## 11. Ramas, commits y entrega
 

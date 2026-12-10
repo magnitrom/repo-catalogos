@@ -4,29 +4,39 @@ Para el equipo de Front. Describe lo que la API expone y cómo se usa desde el n
 API esté en ejecución, el contrato vivo está en `http://localhost:3000/docs` (OpenAPI); ante
 diferencia, manda OpenAPI y este archivo se corrige.
 
-Versión 1.0 · 2026-12-09 · Estado: acordado, pendiente de implementación.
+Versión 1.1 · 2026-12-09 · Estado: autenticación, usuarios y roles implementados (HU-03); catálogo
+y productos acordados, pendientes de implementación.
+
+Cambios desde 1.0: la cookie de access dura lo que la sesión; logout es público y revoca la sesión;
+contraseña temporal con cambio obligatorio (`mustChangePassword`, `POST /auth/change-password`,
+403); límite de intentos (429); administración de usuarios, roles y permisos (5.5); header
+`x-request-id`.
 
 ## 1. Generalidades
 
-| Tema         | Regla                                                                           |
-| ------------ | ------------------------------------------------------------------------------- |
-| URL base     | `http://localhost:3000` (variable `NEXT_PUBLIC_API_URL` en el Front)            |
-| Formato      | JSON UTF-8 en entrada y salida. `Content-Type: application/json` en escrituras  |
-| Campos       | camelCase                                                                       |
-| Fechas       | UTC ISO 8601 `YYYY-MM-DDTHH:mm:ssZ`, por ejemplo `2026-01-15T14:30:00Z`         |
-| UPC          | Texto de exactamente 12 dígitos, con ceros iniciales (`"010433218194"`)         |
-| CORS         | Solo el origen `http://localhost:3001`, con credenciales                        |
-| Petición     | Todo `fetch` lleva `credentials: 'include'` para que viajen las cookies         |
-| Trazabilidad | Toda respuesta de error trae `requestId`; mostrarlo al usuario junto al mensaje |
+| Tema         | Regla                                                                                    |
+| ------------ | ---------------------------------------------------------------------------------------- |
+| URL base     | `http://localhost:3000` (variable `NEXT_PUBLIC_API_URL` en el Front)                     |
+| Formato      | JSON UTF-8 en entrada y salida. `Content-Type: application/json` en escrituras           |
+| Campos       | camelCase                                                                                |
+| Fechas       | UTC ISO 8601 `YYYY-MM-DDTHH:mm:ssZ`, por ejemplo `2026-01-15T14:30:00Z`                  |
+| UPC          | Texto de exactamente 12 dígitos, con ceros iniciales (`"010433218194"`)                  |
+| CORS         | Solo el origen `http://localhost:3001`, con credenciales                                 |
+| Petición     | Todo `fetch` lleva `credentials: 'include'` para que viajen las cookies                  |
+| Trazabilidad | Toda respuesta de error trae `requestId`; mostrarlo al usuario junto al mensaje          |
+| Request id   | Toda respuesta trae el header `x-request-id`; si la petición envía un UUID, se reutiliza |
 
 ## 2. Autenticación
 
 La API autentica con cookies `httpOnly`; el Front nunca lee ni guarda un token.
 
-| Cookie          | Dura       | Path            | Para qué                                          |
-| --------------- | ---------- | --------------- | ------------------------------------------------- |
-| `access_token`  | 15 minutos | `/`             | Autentica cada petición                           |
-| `refresh_token` | 7 días     | `/auth/refresh` | Obtiene un `access_token` nuevo. Rota en cada uso |
+| Cookie          | Dura                                                                        | Path            | Para qué                                          |
+| --------------- | --------------------------------------------------------------------------- | --------------- | ------------------------------------------------- |
+| `access_token`  | Lo que la sesión (hasta 7 días); el token de adentro vence a los 15 minutos | `/`             | Autentica cada petición                           |
+| `refresh_token` | Lo que la sesión (hasta 7 días)                                             | `/auth/refresh` | Obtiene un `access_token` nuevo. Rota en cada uso |
+
+La sesión dura 7 días desde el login aunque se use a diario: el refresh renueva el access, no
+extiende la sesión. A los 7 días hay que iniciar sesión otra vez.
 
 Ambas: `HttpOnly`, `SameSite=Strict`, `Secure` fuera de local. Clientes sin cookies (curl, Postman)
 pueden usar `Authorization: Bearer <accessToken>`; en el navegador no hace falta.
@@ -34,11 +44,18 @@ pueden usar `Authorization: Bearer <accessToken>`; en el navegador no hace falta
 ### Flujo recomendado en el Front
 
 1. **Login:** `POST /auth/login`. Guardar en memoria `user` de la respuesta (rol y permisos) para
-   mostrar u ocultar controles.
-2. **Recarga de página:** `GET /auth/me`. Si responde 200, la sesión sigue; si 401, ir al login.
+   mostrar u ocultar controles. Si `user.mustChangePassword` es `true`, llevar a la pantalla de
+   cambio de contraseña: hasta cambiarla, la API solo responde `/auth/me`, `/auth/refresh`,
+   `/auth/logout` y `/auth/change-password`; el resto da 403 «Debes cambiar tu contraseña temporal
+   antes de continuar».
+2. **Recarga de página:** `GET /auth/me`. Si responde 200, la sesión sigue; si 401, aplicar el paso
+   3 (refresh y reintento). Solo si el refresh falla, ir al login: tras 15 minutos sin uso el token
+   de adentro venció, pero la sesión sigue viva.
 3. **Cualquier 401 durante la sesión:** llamar una vez a `POST /auth/refresh` y reintentar la
-   petición original. Si el refresh también responde 401, borrar el estado local e ir al login con el mensaje «La sesión expiró». **Un solo refresh en vuelo:** si varias peticiones reciben 401 a la vez (varias pestañas o llamadas paralelas), el cliente hace una única llamada a `/auth/refresh` y las demás esperan su resultado. El refresh token rota en cada uso; usar el anterior cierra la sesión.
-4. **Logout:** `POST /auth/logout`, borrar el estado local, ir al login.
+   petición original. Si el refresh responde 401, reintentar una vez la petición original: otra pestaña pudo haber renovado la sesión al mismo tiempo y las cookies ya son las nuevas. Si ese reintento también da 401, borrar el estado local e ir al login con el mensaje «La sesión expiró». **Un solo refresh en vuelo:** dentro de una pestaña, si varias peticiones reciben 401 a la vez, el cliente hace una única llamada a `/auth/refresh` y las demás esperan su resultado. El refresh token rota en cada uso; usar el anterior hasta 10 segundos después solo responde 401 (otra pestaña que renovó a la vez); más tarde, cierra la sesión.
+4. **Logout:** `POST /auth/logout`, borrar el estado local, ir al login. No exige sesión vigente:
+   revoca la sesión aunque el access haya vencido.
+5. **429:** login y refresh admiten 5 intentos por minuto por IP; mostrar el mensaje y esperar.
 
 Los permisos los decide la API en cada petición leyendo la base de datos: el Front solo los usa para
 la interfaz. Un 403 siempre se muestra.
@@ -53,6 +70,15 @@ la interfaz. Un 403 siempre se muestra.
 | `products:delete`      | Sí    |         |
 | `catalog:read`         | Sí    | Sí      |
 | `users:reset-password` | Sí    |         |
+| `users:read`           | Sí    |         |
+| `users:manage`         | Sí    |         |
+| `roles:read`           | Sí    |         |
+| `roles:manage`         | Sí    |         |
+
+`admin` y `manager` son roles del sistema: no se editan ni se eliminan, y `admin` tiene siempre todos
+los permisos. Se pueden crear roles propios (5.5) con cualquier permiso salvo `users:manage`,
+`roles:manage` y `users:reset-password`, que son exclusivos de `admin`. El rol de un usuario es el
+código de su rol (texto), no solo `admin` o `manager`.
 
 ## 4. Errores
 
@@ -68,37 +94,54 @@ Un solo formato para todo error:
 }
 ```
 
-| Código | Cuándo                                                                                                       | `details`                   |
-| ------ | ------------------------------------------------------------------------------------------------------------ | --------------------------- |
-| 400    | Campo obligatorio ausente, formato inválido, campo desconocido, subcategoría que no pertenece a la categoría | Lista `{ field, message }`  |
-| 401    | Sin sesión, token inválido o vencido, login fallido                                                          | —                           |
-| 403    | Sin el permiso requerido                                                                                     | —                           |
-| 404    | Producto, categoría, subcategoría o usuario inexistente                                                      | —                           |
-| 409    | `upcCode` ya existe en otro producto                                                                         | `[{ field: "upcCode", … }]` |
-| 503    | Base de datos no disponible (`/health`)                                                                      | —                           |
-| 500    | Error inesperado; el detalle queda en el log por `requestId`                                                 | —                           |
+| Código | Cuándo                                                                                                                                  | `details`                   |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| 400    | Campo obligatorio ausente, formato inválido, campo desconocido, subcategoría que no pertenece a la categoría                            | Lista `{ field, message }`  |
+| 400    | Contraseña actual incorrecta, nueva fuera de política o igual a la actual                                                               | —                           |
+| 400    | Restablecer, desactivarse o cambiarse el rol a uno mismo; rol del sistema; permiso desconocido o de admin; rol inexistente en el cuerpo | —                           |
+| 401    | Sin sesión, token inválido o vencido, login fallido, usuario desactivado                                                                | —                           |
+| 403    | Sin el permiso requerido, o contraseña temporal pendiente de cambio                                                                     | —                           |
+| 404    | Producto, categoría, subcategoría, usuario o rol inexistente en la ruta                                                                 | —                           |
+| 409    | `upcCode` ya existe en otro producto                                                                                                    | `[{ field: "upcCode", … }]` |
+| 409    | Usuario o rol ya existente, rol con usuarios, dejaría sin administradores activos                                                       | —                           |
+| 429    | Más de 5 intentos por minuto de login o refresh desde la misma IP                                                                       | —                           |
+| 503    | Base de datos no disponible (`/health`)                                                                                                 | —                           |
+| 500    | Error inesperado; el detalle queda en el log por `requestId`                                                                            | —                           |
 
 Mensajes de 401 que el Front puede mostrar tal cual: «Usuario o contraseña incorrectos», «Inicia
-sesión para continuar», «La sesión expiró. Inicia sesión de nuevo».
+sesión para continuar», «La sesión expiró. Inicia sesión de nuevo». De 403: «No tienes permiso para
+esta acción», «Debes cambiar tu contraseña temporal antes de continuar». De 429: «Demasiados
+intentos. Espera un minuto e inténtalo de nuevo».
 
 ## 5. Endpoints
 
-| Método | Ruta                                      | Permiso                | Respuesta           |
-| ------ | ----------------------------------------- | ---------------------- | ------------------- |
-| POST   | `/auth/login`                             | —                      | 200 `Session`       |
-| POST   | `/auth/refresh`                           | cookie `refresh_token` | 200 `Session`       |
-| POST   | `/auth/logout`                            | sesión                 | 204                 |
-| GET    | `/auth/me`                                | sesión                 | 200 `User`          |
-| POST   | `/auth/users/:username/reset-password`    | `users:reset-password` | 200 `TempPassword`  |
-| GET    | `/categories`                             | `catalog:read`         | 200 `Category[]`    |
-| GET    | `/categories/:categoryCode/subcategories` | `catalog:read`         | 200 `SubCategory[]` |
-| GET    | `/products`                               | `products:read`        | 200 `Product[]`     |
-| GET    | `/products/:id`                           | `products:read`        | 200 `Product`       |
-| POST   | `/products`                               | `products:create`      | 201 `Product`       |
-| PUT    | `/products/:id`                           | `products:update`      | 200 `Product`       |
-| PATCH  | `/products/:id`                           | `products:update`      | 200 `Product`       |
-| DELETE | `/products/:id`                           | `products:delete`      | 204                 |
-| GET    | `/health`                                 | —                      | 200 / 503 `Health`  |
+| Método | Ruta                                      | Permiso                | Respuesta              |
+| ------ | ----------------------------------------- | ---------------------- | ---------------------- |
+| POST   | `/auth/login`                             | —                      | 200 `Session`          |
+| POST   | `/auth/refresh`                           | cookie `refresh_token` | 200 `Session`          |
+| POST   | `/auth/logout`                            | — (público)            | 204                    |
+| GET    | `/auth/me`                                | sesión                 | 200 `User`             |
+| POST   | `/auth/change-password`                   | sesión                 | 204                    |
+| POST   | `/auth/users/:username/reset-password`    | `users:reset-password` | 200 `TempPassword`     |
+| GET    | `/permissions`                            | `roles:read`           | 200 `PermissionInfo[]` |
+| GET    | `/roles`                                  | `roles:read`           | 200 `RoleInfo[]`       |
+| GET    | `/roles/:code`                            | `roles:read`           | 200 `RoleInfo`         |
+| POST   | `/roles`                                  | `roles:manage`         | 201 `RoleInfo`         |
+| PUT    | `/roles/:code`                            | `roles:manage`         | 200 `RoleInfo`         |
+| DELETE | `/roles/:code`                            | `roles:manage`         | 204                    |
+| GET    | `/users`                                  | `users:read`           | 200 `ManagedUser[]`    |
+| GET    | `/users/:username`                        | `users:read`           | 200 `ManagedUser`      |
+| POST   | `/users`                                  | `users:manage`         | 201 `CreatedUser`      |
+| PATCH  | `/users/:username`                        | `users:manage`         | 200 `ManagedUser`      |
+| GET    | `/categories`                             | `catalog:read`         | 200 `Category[]`       |
+| GET    | `/categories/:categoryCode/subcategories` | `catalog:read`         | 200 `SubCategory[]`    |
+| GET    | `/products`                               | `products:read`        | 200 `Product[]`        |
+| GET    | `/products/:id`                           | `products:read`        | 200 `Product`          |
+| POST   | `/products`                               | `products:create`      | 201 `Product`          |
+| PUT    | `/products/:id`                           | `products:update`      | 200 `Product`          |
+| PATCH  | `/products/:id`                           | `products:update`      | 200 `Product`          |
+| DELETE | `/products/:id`                           | `products:delete`      | 204                    |
+| GET    | `/health`                                 | —                      | 200 / 503 `Health`     |
 
 No existen `GET /auth/login`, `GET /products/:id/delete` ni `POST /load` (ver `docs/adr/`).
 
@@ -110,7 +153,8 @@ No existen `GET /auth/login`, `GET /products/:id/delete` ni `POST /load` (ver `d
 { "username": "admin@prueba.local", "password": "Admin123!" }
 ```
 
-Ambos campos obligatorios (400 si falta uno). Respuesta 200 con `Set-Cookie` de las dos cookies y:
+Ambos campos obligatorios (400 si falta uno o llega otro). El usuario se compara en minúsculas y
+sin espacios. Usuario inexistente, desactivado o contraseña incorrecta: el mismo 401. Respuesta 200 con `Set-Cookie` de las dos cookies y:
 
 ```json
 {
@@ -125,8 +169,13 @@ Ambos campos obligatorios (400 si falta uno). Respuesta 200 con `Set-Cookie` de 
       "products:update",
       "products:delete",
       "catalog:read",
-      "users:reset-password"
-    ]
+      "users:reset-password",
+      "users:read",
+      "users:manage",
+      "roles:read",
+      "roles:manage"
+    ],
+    "mustChangePassword": false
   }
 }
 ```
@@ -135,18 +184,33 @@ Ambos campos obligatorios (400 si falta uno). Respuesta 200 con `Set-Cookie` de 
 
 **POST /auth/refresh** · sin cuerpo. Usa la cookie `refresh_token`. Responde igual que el login
 con cookies nuevas; la cookie de refresh anterior deja de valer. 401 si no hay cookie, venció o ya
-se usó.
+se usó; usar una que ya se usó cierra la sesión entera (alguien la copió).
 
-**POST /auth/logout** · sin cuerpo. Revoca el refresh token, borra las dos cookies, 204.
+**POST /auth/logout** · sin cuerpo y público. Si llega un access token con firma válida, aunque haya
+vencido, revoca su sesión y sus refresh tokens. Siempre borra las dos cookies y responde 204.
 
 **GET /auth/me** → `User` (el mismo objeto `user` del login, leído de la base en ese momento).
 
+**POST /auth/change-password**
+
+```json
+{ "currentPassword": "x7Gq-2mLp-9ZtR-4kHw", "newPassword": "NuevaClave2026" }
+```
+
+Responde 204, apaga `mustChangePassword` y cierra las demás sesiones del usuario (la actual sigue).
+Política de la nueva: de 8 a 72 caracteres, al menos una letra y un dígito, distinta de la actual.
+Contraseña actual incorrecta o nueva inválida: 400 (no 401, la sesión sigue).
+
 **POST /auth/users/:username/reset-password** · sin cuerpo. Solo admin. 404 si el usuario no
-existe. Responde una sola vez:
+existe; 400 si es el propio usuario (usar `change-password`). Cierra todas las sesiones del usuario
+y lo deja con `mustChangePassword: true`. Responde una sola vez:
 
 ```json
 { "username": "manager@prueba.local", "temporaryPassword": "x7Gq-2mLp-9ZtR-4kHw" }
 ```
+
+Restablecer a un usuario desactivado no lo reactiva. La misma operación existe por consola para
+soporte: `npm run user:reset-password -- <usuario>`.
 
 ### 5.2 Catálogo (solo lectura)
 
@@ -229,23 +293,86 @@ Cambiar `upcCode` a uno que ya tiene otro producto: 409.
 
 503 con `"status": "error"` y `"database": "error"` si la base no responde.
 
+### 5.5 Usuarios y roles
+
+Solo `admin` tiene estos permisos. Los cambios de rol o de permisos aplican en la petición siguiente
+del usuario afectado, sin cerrar su sesión.
+
+**GET /permissions** → `PermissionInfo[]`, el catálogo fijo de permisos con su descripción.
+
+**GET /roles** → `RoleInfo[]` ordenados por antigüedad:
+
+```json
+{
+  "code": "lector",
+  "name": "Lector",
+  "permissions": ["products:read", "catalog:read"],
+  "system": false,
+  "userCount": 2
+}
+```
+
+`system: true` marca `admin` y `manager`. `userCount` cuenta usuarios activos e inactivos.
+
+**POST /roles** · `{ "code": "lector", "name": "Lector", "permissions": ["products:read"] }`. El
+código es la clave y no cambia: empieza con una minúscula y usa minúsculas, dígitos y guiones (2 a 30
+caracteres). Al menos un permiso. 409 si el código existe o es de un rol del sistema; 400 si un
+permiso no existe o es exclusivo de admin.
+
+**PUT /roles/:code** · `{ "name", "permissions" }`, reemplaza ambos. 400 si es un rol del sistema.
+
+**DELETE /roles/:code** → 204. 400 si es un rol del sistema; 409 si tiene usuarios (también
+inactivos: cambiarlos de rol antes).
+
+**GET /users** → `ManagedUser[]` ordenados por antigüedad; **GET /users/:username** → `ManagedUser`.
+
+```json
+{
+  "id": 3,
+  "username": "ana@prueba.local",
+  "role": "lector",
+  "active": true,
+  "mustChangePassword": true,
+  "createdAt": "2026-12-09T12:00:00Z"
+}
+```
+
+**POST /users** · `{ "username": "ana@prueba.local", "role": "lector" }`. `username` es un correo y
+se guarda en minúsculas. La API genera una contraseña temporal con cambio obligatorio y la devuelve
+una sola vez: `{ "user": ManagedUser, "temporaryPassword": "x7Gq-2mLp-9ZtR-4kHw" }`. 409 si el
+usuario existe; 400 si el rol no existe.
+
+**PATCH /users/:username** · `{ "role"?: string, "active"?: boolean }`. `active: false` desactiva la
+cuenta y cierra todas sus sesiones: su próxima petición y su login responden 401. `active: true` la
+reactiva sin tocar su contraseña. No hay borrado de usuarios. 400 sobre uno mismo o si el rol no
+existe; 409 si dejaría sin administradores activos.
+
 ## 6. Esquemas para `lib/contracts/`
 
 ```ts
-type Role = 'admin' | 'manager';
+type SystemRole = 'admin' | 'manager';
 type Permission =
   | 'products:read'
   | 'products:create'
   | 'products:update'
   | 'products:delete'
   | 'catalog:read'
-  | 'users:reset-password';
+  | 'users:reset-password'
+  | 'users:read'
+  | 'users:manage'
+  | 'roles:read'
+  | 'roles:manage';
 
 interface User {
   id: number;
   username: string;
-  role: Role;
+  role: string; // SystemRole o el código de un rol propio
   permissions: Permission[];
+  mustChangePassword: boolean;
+}
+interface ChangePasswordInput {
+  currentPassword: string;
+  newPassword: string;
 }
 interface Session {
   accessToken: string;
@@ -254,6 +381,39 @@ interface Session {
 interface TempPassword {
   username: string;
   temporaryPassword: string;
+}
+interface PermissionInfo {
+  code: Permission;
+  description: string;
+}
+interface RoleInfo {
+  code: string; // /^[a-z][a-z0-9-]{1,29}$/
+  name: string;
+  permissions: Permission[];
+  system: boolean;
+  userCount: number;
+}
+interface RoleInput {
+  // POST; PUT sin `code`
+  code: string;
+  name: string;
+  permissions: Permission[];
+}
+interface ManagedUser {
+  id: number;
+  username: string;
+  role: string;
+  active: boolean;
+  mustChangePassword: boolean;
+  createdAt: string; // ISO UTC
+}
+interface CreatedUser {
+  user: ManagedUser;
+  temporaryPassword: string;
+}
+interface UserPatch {
+  role?: string;
+  active?: boolean;
 }
 interface Category {
   code: string;

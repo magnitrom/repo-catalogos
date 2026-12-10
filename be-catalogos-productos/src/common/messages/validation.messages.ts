@@ -1,0 +1,19 @@
+/** Lo que class-validator entrega a un mensaje; tipado aquí para no depender de la librería. */
+interface ValidationContext {
+  property: string;
+  constraints: unknown[];
+}
+
+/** Mensajes de validación de DTO en español; el campo va en `details[].field`. */
+export const VALIDATION_MESSAGES = {
+  required: () => 'es obligatorio',
+  text: () => 'debe ser texto',
+  email: () => 'debe ser un correo válido',
+  roleCode: () =>
+    'debe empezar con una minúscula y usar solo minúsculas, dígitos y guiones (de 2 a 30 caracteres)',
+  list: () => 'debe ser una lista',
+  listNotEmpty: () => 'debe tener al menos un elemento',
+  boolean: () => 'debe ser verdadero o falso',
+  maxLength: ({ constraints }: ValidationContext) =>
+    `no puede superar ${String(constraints[0])} caracteres`,
+} as const;
