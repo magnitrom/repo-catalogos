@@ -265,7 +265,7 @@
     "title": "Carga masiva",
     "lede": "Sube un CSV de productos y revisa qué pasó con cada fila: qué se guardó, qué se ajustó y qué quedó fuera.",
     "new": "Nueva carga",
-    "mockNotice": "Maquetación: la API todavía no recibe archivos (SOL-002). Las cargas se simulan en este navegador y se pierden al recargar.",
+    "mockNotice": "Maquetación: la API todavía no publica la carga masiva (contrato 1.4). Las cargas se simulan en este navegador y se pierden al recargar.",
     "outcome": {
       "accepted": "Aceptadas",
       "normalized": "Normalizadas",
@@ -465,8 +465,8 @@
       "productsExisting": "Ya existían (sin cambios)",
       "categories": "Categorías",
       "subCategories": "Subcategorías",
-      "usersInserted": "Usuarios de auditoría dados de alta",
-      "usersNone": "Ninguno: todos existían.",
+      "usersInserted": "Usuarios de prueba creados",
+      "usersNone": "Ninguno: ya existían.",
       "rejectedTitle": "Por qué se rechazaron",
       "rejectedNone": "No hubo filas rechazadas.",
       "mappingTitle": "Columnas usadas",
@@ -615,7 +615,7 @@
     "actor": "maquetación",
     "importNotFound": "La carga {id} no existe",
     "importFailure": {
-      "encoding": "El archivo no está en UTF-8: hay caracteres que no se pueden leer. Guárdalo como CSV (UTF-8) y vuelve a cargarlo.",
+      "restart": "La API se reinició durante la carga; no se guardó ninguna fila.",
       "database": "La base de datos dejó de responder a mitad de la carga. Se deshizo todo; vuelve a intentarlo."
     },
     "import": {
@@ -637,6 +637,7 @@
       "exact_duplicate": "Duplicado exacto: igual a la línea {line}",
       "duplicate_upc_code": "UpcCode duplicado: {upc} ya aparece en la línea {line}; se conserva la primera aparición",
       "repeated_source_id": "Id de origen {id} repetido (también en la línea {line}); se carga porque el UPC es distinto"
-    }
+    },
+    "importBusy": "Ya hay una carga en proceso. Espera a que termine para subir otra."
   }
 }

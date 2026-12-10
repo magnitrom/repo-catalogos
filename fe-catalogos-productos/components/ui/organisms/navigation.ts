@@ -31,8 +31,7 @@ export const NAV_ITEMS: NavItem[] = [
     labelKey: 'imports',
     shortLabelKey: 'importsShort',
     icon: 'upload',
-    // Cargar es crear productos; la API propondrá un permiso propio (SOL-002).
-    permission: Permission.ProductsCreate,
+    permission: Permission.ImportsRead,
   },
   { href: AppRoute.Users, labelKey: 'users', icon: 'users', permission: Permission.UsersRead },
   { href: AppRoute.Roles, labelKey: 'roles', icon: 'shield', permission: Permission.RolesRead },

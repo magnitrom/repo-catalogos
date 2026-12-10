@@ -10,6 +10,7 @@ export const ApiRoute = {
   Permissions: '/permissions',
   Categories: '/categories',
   Products: '/products',
+  Imports: '/imports',
 } as const;
 
 /**
@@ -26,6 +27,8 @@ export const ApiListParam = {
   /** Filtros de `GET /products` (contrato 5.3). */
   CategoryCode: 'categoryCode',
   SubCategoryCode: 'subCategoryCode',
+  /** Filtro de `GET /imports/:id/rows` (contrato 1.4). */
+  Outcome: 'outcome',
 } as const;
 
 /** Mayor `pageSize` que acepta un listado de la API (contrato 5.6). */
@@ -44,4 +47,8 @@ export const apiPath = {
   subcategories: (categoryCode: string) =>
     `${ApiRoute.Categories}/${segment(categoryCode)}/subcategories`,
   product: (id: number) => `${ApiRoute.Products}/${id}`,
+  importBatch: (id: number) => `${ApiRoute.Imports}/${id}`,
+  importProgress: (id: number) => `${ApiRoute.Imports}/${id}/progress`,
+  importRows: (id: number) => `${ApiRoute.Imports}/${id}/rows`,
+  importReport: (id: number) => `${ApiRoute.Imports}/${id}/report`,
 };

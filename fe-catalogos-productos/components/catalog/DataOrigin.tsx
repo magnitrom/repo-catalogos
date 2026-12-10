@@ -25,9 +25,9 @@ const LATEST: ImportHistoryQuery = { search: '', sort: null, page: 1, pageSize: 
 export function DataOrigin() {
   const t = useTranslations('catalog.origin');
   const { can } = useSession();
-  const history = useImportHistory(LATEST);
-  const latest = history.data?.items[0];
   const live = Env.catalogSource === DataSource.Api;
+  // El historial es exclusivo de admin (`imports:read`): sin el permiso no se pide, la API daría 403.
+  const canRead = can(Permission.ImportsRead);
 
   return (
     <section
@@ -50,24 +50,19 @@ export function DataOrigin() {
         </div>
       </div>
 
-      <div className="min-w-0 flex-1 basis-[280px] border-line sm:border-l sm:pl-8">
-        {history.status === 'loading' ? (
-          <div aria-hidden="true" className="grid gap-2.5">
-            <Skeleton className="w-56" />
-            <Skeleton className="h-1.5 w-40" />
-          </div>
-        ) : latest ? (
-          <LatestLoad batch={latest} />
-        ) : (
-          <p className="text-sm text-muted">{t('noLoads')}</p>
-        )}
-      </div>
+      {canRead && (
+        <div className="min-w-0 flex-1 basis-[280px] border-line sm:border-l sm:pl-8">
+          <LatestLoadSlot />
+        </div>
+      )}
 
       <div className="flex flex-wrap gap-2.5">
-        <ButtonLink href={AppRoute.Imports} variant="secondary" size="sm">
-          {t('history')}
-        </ButtonLink>
-        {can(Permission.ProductsCreate) && (
+        {canRead && (
+          <ButtonLink href={AppRoute.Imports} variant="secondary" size="sm">
+            {t('history')}
+          </ButtonLink>
+        )}
+        {can(Permission.ImportsCreate) && (
           <ButtonLink href={AppRoute.NewImport} size="sm">
             <Icon name="upload" />
             {t('bulkLoad')}
@@ -75,6 +70,25 @@ export function DataOrigin() {
         )}
       </div>
     </section>
+  );
+}
+
+function LatestLoadSlot() {
+  const t = useTranslations('catalog.origin');
+  const history = useImportHistory(LATEST);
+  const latest = history.data?.items[0];
+  if (history.status === 'loading') {
+    return (
+      <div aria-hidden="true" className="grid gap-2.5">
+        <Skeleton className="w-56" />
+        <Skeleton className="h-1.5 w-40" />
+      </div>
+    );
+  }
+  return latest ? (
+    <LatestLoad batch={latest} />
+  ) : (
+    <p className="text-sm text-muted">{t('noLoads')}</p>
   );
 }
 
@@ -95,9 +109,11 @@ function LatestLoad({ batch }: { batch: ImportBatch }) {
         </Link>
         <span className="text-muted tabular-nums">{formatUtcDate(batch.startedAt)}</span>
         {!done && <StatusChip batch={batch} />}
-        <span className="rounded-tag bg-info-soft px-1.5 py-0.5 text-[12px] font-semibold text-ink-2">
-          {t('simulated')}
-        </span>
+        {Env.importsSource === DataSource.Mock && (
+          <span className="rounded-tag bg-info-soft px-1.5 py-0.5 text-[12px] font-semibold text-ink-2">
+            {t('simulated')}
+          </span>
+        )}
       </p>
       {done && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">

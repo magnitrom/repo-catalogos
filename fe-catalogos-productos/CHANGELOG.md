@@ -55,6 +55,8 @@ Todos los cambios notables del Front se documentan aquí. El formato sigue
   revisión); resumen con el resultado por fila, lo que quedó en la base, los motivos de rechazo,
   el detalle fila por fila con el valor original frente al guardado y la descarga del reporte.
 - Solicitud a la API de los endpoints de carga masiva (`docs/solicitudes/SOL-002-carga-masiva.md`).
+- Adaptador HTTP de la carga masiva según el contrato 1.4 (subida `multipart`, histórico, avance,
+  filas y reporte); se activa con `NEXT_PUBLIC_IMPORTS_SOURCE=api`.
 
 ### Corregido
 
@@ -72,6 +74,9 @@ Todos los cambios notables del Front se documentan aquí. El formato sigue
   `/categories` y los productos de una categoría o subcategoría se piden con los filtros de
   `GET /products`, que ahora responde por páginas. Tras crear, editar o borrar un producto se
   descarta la caché de categorías para que los conteos no queden viejos.
+- Carga masiva alineada con el diseño de la API: permisos `imports:read` e `imports:create`, una
+  sola carga en proceso (409), usuarios de prueba en lugar de usuarios de auditoría y las cargas
+  por consola a nombre de «consola».
 - Catálogo y productos van contra la API por defecto; `NEXT_PUBLIC_CATALOG_SOURCE=mock` vuelve a la
   maquetación.
 - Al editar un producto, el UPC es de solo lectura: la API rechaza cambiarlo (ADR-021).

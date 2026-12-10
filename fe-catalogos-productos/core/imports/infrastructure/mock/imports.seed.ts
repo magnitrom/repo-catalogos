@@ -78,7 +78,7 @@ function sampleRows(counts: Record<ImportOutcome, number>, inserted: number): Im
   });
 }
 
-export type FailureKey = 'encoding' | 'database';
+export type FailureKey = 'restart' | 'database';
 
 export interface SeedBatch {
   id: number;
@@ -92,6 +92,8 @@ export interface SeedBatch {
   rows: ImportRow[];
   /** Clave de `mockApi.importFailure` si la carga falló. */
   failure: FailureKey | null;
+  /** Usuarios de prueba que sembró la carga: solo la primera, sobre la base vacía. */
+  usersInserted?: string[];
 }
 
 const counts = (accepted: number, normalized: number, observed: number, rejected: number) => ({
@@ -144,28 +146,78 @@ export const IMPORT_HISTORY_SEED: SeedBatch[] = [
     id: 1,
     fileName: 'productos.csv',
     source: ImportSource.Cli,
-    uploadedBy: 'cli',
+    uploadedBy: 'consola',
     startedAt: '2026-12-01T14:05:12Z',
     seconds: 4,
     status: ImportStatus.Completed,
     rows: FIRST_RUN_ROWS,
     failure: null,
+    usersInserted: ['admin@prueba.local', 'manager@prueba.local'],
   },
-  web(2, 'altas-proveedor-lacteos.csv', 'admin', '2026-12-02T15:30:41Z', counts(34, 2, 1, 3), 30),
-  web(3, 'snacks-temporada.csv', 'mrivera', '2026-12-03T10:12:09Z', counts(58, 0, 2, 1), 52),
-  failed(4, 'limpieza-enero.csv', 'admin', '2026-12-03T16:44:27Z', 'encoding'),
-  web(5, 'panaderia-diciembre.csv', 'kmartinez', '2026-12-04T09:05:53Z', counts(22, 1, 0, 0), 23),
-  web(6, 'bebidas-nuevas.csv', 'admin', '2026-12-04T18:20:16Z', counts(75, 3, 4, 6), 70),
-  web(7, 'reposicion-semanal.csv', 'mrivera', '2026-12-05T11:00:02Z', counts(104, 0, 0, 0), 0),
-  web(8, 'altas-varias.csv', 'admin', '2026-12-06T13:37:45Z', counts(12, 1, 2, 9), 10),
-  web(9, 'snacks-importados.csv', 'kmartinez', '2026-12-07T08:49:31Z', counts(40, 2, 1, 2), 41),
-  failed(10, 'bebidas-energizantes.csv', 'admin', '2026-12-08T17:15:08Z', 'database'),
-  web(11, 'lacteos-ajuste.csv', 'mrivera', '2026-12-09T10:02:19Z', counts(28, 3, 0, 1), 5),
+  web(
+    2,
+    'altas-proveedor-lacteos.csv',
+    'admin@prueba.local',
+    '2026-12-02T15:30:41Z',
+    counts(34, 2, 1, 3),
+    30,
+  ),
+  web(
+    3,
+    'snacks-temporada.csv',
+    'admin@prueba.local',
+    '2026-12-03T10:12:09Z',
+    counts(58, 0, 2, 1),
+    52,
+  ),
+  failed(4, 'limpieza-enero.csv', 'admin@prueba.local', '2026-12-03T16:44:27Z', 'restart'),
+  web(
+    5,
+    'panaderia-diciembre.csv',
+    'admin@prueba.local',
+    '2026-12-04T09:05:53Z',
+    counts(22, 1, 0, 0),
+    23,
+  ),
+  web(
+    6,
+    'bebidas-nuevas.csv',
+    'admin@prueba.local',
+    '2026-12-04T18:20:16Z',
+    counts(75, 3, 4, 6),
+    70,
+  ),
+  web(
+    7,
+    'reposicion-semanal.csv',
+    'admin@prueba.local',
+    '2026-12-05T11:00:02Z',
+    counts(104, 0, 0, 0),
+    0,
+  ),
+  web(8, 'altas-varias.csv', 'admin@prueba.local', '2026-12-06T13:37:45Z', counts(12, 1, 2, 9), 10),
+  web(
+    9,
+    'snacks-importados.csv',
+    'admin@prueba.local',
+    '2026-12-07T08:49:31Z',
+    counts(40, 2, 1, 2),
+    41,
+  ),
+  failed(10, 'bebidas-energizantes.csv', 'admin@prueba.local', '2026-12-08T17:15:08Z', 'database'),
+  web(
+    11,
+    'lacteos-ajuste.csv',
+    'admin@prueba.local',
+    '2026-12-09T10:02:19Z',
+    counts(28, 3, 0, 1),
+    5,
+  ),
   {
     id: 12,
     fileName: 'productos.csv',
     source: ImportSource.Cli,
-    uploadedBy: 'cli',
+    uploadedBy: 'consola',
     startedAt: INITIAL_LOAD_GENERATED_AT,
     seconds: 3,
     status: ImportStatus.Completed,
