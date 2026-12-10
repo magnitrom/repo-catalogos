@@ -1,0 +1,101 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
+import { IsNotEmpty, IsOptional, IsString, Matches, MaxLength, ValidateIf } from 'class-validator';
+import { Patterns, ProductLimits } from '../../../../common/constants';
+import { VALIDATION_MESSAGES as V } from '../../../../common/messages';
+
+/** Quita los espacios alrededor; un valor que no es texto pasa intacto para que lo rechace `IsString`. */
+const Trim = () =>
+  Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value));
+
+/** Como `Trim`, y además a mayúsculas: los códigos del catálogo son `BEB`, `BEB-AGU`. */
+const TrimUpper = () =>
+  Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim().toUpperCase() : value,
+  );
+
+/** En PATCH, un campo obligatorio puede faltar pero no venir en `null` (`IsOptional` lo dejaría pasar). */
+const UnlessAbsent = () => ValidateIf((_: object, value: unknown) => value !== undefined);
+
+const UPC_DOC = {
+  example: '010433218194',
+  description: 'Texto de 12 dígitos con los ceros a la izquierda; no se modifica después del alta',
+};
+const DESCRIPTION_DOC = {
+  example: 'Agua mineral 600 ml',
+  nullable: true,
+  description: 'Vacía o solo espacios se guarda como null',
+};
+
+/** Cuerpo de POST y PUT. La auditoría la pone el servidor: enviarla es un campo no permitido. */
+export class ProductBodyDto {
+  @ApiPropertyOptional(DESCRIPTION_DOC)
+  @IsOptional()
+  @Trim()
+  @IsString({ message: V.text })
+  @MaxLength(ProductLimits.DescriptionMax, { message: V.maxLength })
+  upcDescription?: string | null;
+
+  @ApiProperty(UPC_DOC)
+  @Trim()
+  @IsString({ message: V.text })
+  @Matches(Patterns.UpcCode, { message: V.upcCode })
+  upcCode!: string;
+
+  @ApiProperty({ example: 'BEB' })
+  @TrimUpper()
+  @IsString({ message: V.text })
+  @IsNotEmpty({ message: V.required })
+  categoryCode!: string;
+
+  @ApiProperty({ example: 'BEB-AGU' })
+  @TrimUpper()
+  @IsString({ message: V.text })
+  @IsNotEmpty({ message: V.required })
+  subCategoryCode!: string;
+}
+
+/** Cuerpo de PATCH: cualquier subconjunto; `null` solo vale en `upcDescription` (la borra). */
+export class ProductPatchDto {
+  @ApiPropertyOptional(DESCRIPTION_DOC)
+  @IsOptional()
+  @Trim()
+  @IsString({ message: V.text })
+  @MaxLength(ProductLimits.DescriptionMax, { message: V.maxLength })
+  upcDescription?: string | null;
+
+  @ApiPropertyOptional(UPC_DOC)
+  @UnlessAbsent()
+  @Trim()
+  @IsString({ message: V.text })
+  @Matches(Patterns.UpcCode, { message: V.upcCode })
+  upcCode?: string;
+
+  @ApiPropertyOptional({ example: 'BEB' })
+  @UnlessAbsent()
+  @TrimUpper()
+  @IsString({ message: V.text })
+  @IsNotEmpty({ message: V.required })
+  categoryCode?: string;
+
+  @ApiPropertyOptional({ example: 'BEB-AGU' })
+  @UnlessAbsent()
+  @TrimUpper()
+  @IsString({ message: V.text })
+  @IsNotEmpty({ message: V.required })
+  subCategoryCode?: string;
+}
+
+/** `Product` del contrato: fechas `YYYY-MM-DDTHH:mm:ssZ`. */
+export class ProductResponse {
+  @ApiProperty({ example: 1 }) id!: number;
+  @ApiProperty({ example: 'Agua mineral 600 ml', nullable: true, type: String })
+  upcDescription!: string | null;
+  @ApiProperty({ example: '010433218194' }) upcCode!: string;
+  @ApiProperty({ example: 'BEB' }) categoryCode!: string;
+  @ApiProperty({ example: 'BEB-AGU' }) subCategoryCode!: string;
+  @ApiProperty({ example: '2026-12-09T12:00:00Z' }) dateAdded!: string;
+  @ApiProperty({ example: '2026-12-09T12:00:00Z' }) updatedDate!: string;
+  @ApiProperty({ example: 'admin@prueba.local' }) addedBy!: string;
+  @ApiProperty({ example: 'admin@prueba.local' }) modifiedBy!: string;
+}

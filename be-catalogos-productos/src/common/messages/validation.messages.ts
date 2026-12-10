@@ -1,3 +1,5 @@
+import { UPC_CODE_LENGTH } from '../constants/catalog.constants';
+
 /** Lo que class-validator entrega a un mensaje; tipado aquí para no depender de la librería. */
 interface ValidationContext {
   property: string;
@@ -14,6 +16,9 @@ export const VALIDATION_MESSAGES = {
   list: () => 'debe ser una lista',
   listNotEmpty: () => 'debe tener al menos un elemento',
   boolean: () => 'debe ser verdadero o falso',
+  upcCode: () =>
+    `debe ser texto de exactamente ${UPC_CODE_LENGTH} dígitos; se conservan los ceros a la izquierda`,
+  positiveInteger: () => 'debe ser un entero positivo',
   maxLength: ({ constraints }: ValidationContext) =>
     `no puede superar ${String(constraints[0])} caracteres`,
 } as const;
