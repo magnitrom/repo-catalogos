@@ -1,9 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../common/infrastructure/prisma.service';
+import { LoadSettings } from '../../common/constants';
 import type { ApplyResult, LoadData, LoadRepository } from '../application/load-repository.port';
-
-/** La carga de 111 productos y sus catálogos cabe de sobra; el valor por defecto (5 s) no. */
-const TRANSACTION_TIMEOUT_MS = 60_000;
 
 /**
  * Persistencia de la carga en una sola transacción: si algo falla no queda nada a medias.
@@ -86,7 +84,7 @@ export class PrismaLoadRepository implements LoadRepository {
           insertedUsers: insertedUsers.map((u) => u.username),
         };
       },
-      { timeout: TRANSACTION_TIMEOUT_MS },
+      { timeout: LoadSettings.TransactionTimeoutMs },
     );
   }
 }

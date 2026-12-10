@@ -1,7 +1,15 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Logger } from '@nestjs/common';
-import { ImportOutcome } from '../domain/import-policy';
+import {
+  DETAIL_SEPARATOR,
+  FILE_ENCODING,
+  FILE_NAME_FORBIDDEN_CHAR,
+  LINE_BREAK,
+  LoadSettings,
+} from '../../common/constants';
+import { ImportOutcome, LogContext } from '../../common/enums';
+import { LOAD_CLI_MESSAGES } from '../../common/messages';
 import type { LoadReport, LoadReportData } from '../application/load-report.port';
 
 /** Resultados que el negocio debe revisar: además del archivo, van al log en `warn`. */
@@ -15,7 +23,7 @@ const OUTCOMES_TO_REVIEW: readonly ImportOutcome[] = [
  * El nombre lleva la fecha de generación sin dos puntos para que sea válido en Windows.
  */
 export class JsonLoadReport implements LoadReport {
-  private readonly logger = new Logger('db:load');
+  private readonly logger = new Logger(LogContext.Load);
 
   constructor(private readonly directory: string) {}
 
@@ -24,12 +32,25 @@ export class JsonLoadReport implements LoadReport {
       .filter((row) => OUTCOMES_TO_REVIEW.includes(row.outcome))
       .forEach((row) =>
         this.logger.warn(
-          `Línea ${row.line} (Id ${row.sourceId}) ${row.outcome}: ${row.reasons.join('; ')}`,
+          LOAD_CLI_MESSAGES.rowToReview(
+            row.line,
+            row.sourceId,
+            row.outcome,
+            row.reasons.map((r) => r.message).join(DETAIL_SEPARATOR),
+          ),
         ),
       );
     await mkdir(this.directory, { recursive: true });
-    const path = join(this.directory, `load-${report.generatedAt.replace(/:/g, '')}.json`);
-    await writeFile(path, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
+    const stamp = report.generatedAt.replaceAll(FILE_NAME_FORBIDDEN_CHAR, '');
+    const path = join(
+      this.directory,
+      `${LoadSettings.ReportFilePrefix}${stamp}${LoadSettings.ReportFileExtension}`,
+    );
+    await writeFile(
+      path,
+      `${JSON.stringify(report, null, LoadSettings.ReportIndent)}${LINE_BREAK}`,
+      FILE_ENCODING,
+    );
     return path;
   }
 }

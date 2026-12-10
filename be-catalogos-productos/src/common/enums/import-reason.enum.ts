@@ -1,0 +1,21 @@
+/** Motivo estable de un hallazgo de la carga; el texto para personas está en `IMPORT_MESSAGES`. */
+export enum ImportReason {
+  ColumnCount = 'column_count',
+  TrimmedSpaces = 'trimmed_spaces',
+  UppercasedCodes = 'uppercased_codes',
+  InvalidUpcCode = 'invalid_upc_code',
+  MissingSubCategory = 'missing_sub_category',
+  InvalidSubCategoryFormat = 'invalid_sub_category_format',
+  CategoryDeduced = 'category_deduced',
+  InvalidCategoryFormat = 'invalid_category_format',
+  CategoryContradiction = 'category_contradiction',
+  DateConverted = 'date_converted',
+  InvalidDate = 'invalid_date',
+  UpdatedBeforeAdded = 'updated_before_added',
+  EmptyDescription = 'empty_description',
+  MissingAuditUser = 'missing_audit_user',
+  NonNumericSourceId = 'non_numeric_source_id',
+  ExactDuplicate = 'exact_duplicate',
+  DuplicateUpcCode = 'duplicate_upc_code',
+  RepeatedSourceId = 'repeated_source_id',
+}

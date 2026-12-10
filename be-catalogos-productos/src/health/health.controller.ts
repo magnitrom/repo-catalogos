@@ -1,8 +1,9 @@
 import { Controller, Get, HttpStatus, Res } from '@nestjs/common';
 import type { Response } from 'express';
+import { HealthStatus, Route } from '../common/enums';
 import { HealthService, type Health } from './health.service';
 
-@Controller('health')
+@Controller(Route.Health)
 export class HealthController {
   constructor(private readonly health: HealthService) {}
 
@@ -10,7 +11,7 @@ export class HealthController {
   @Get()
   async check(@Res({ passthrough: true }) res: Response): Promise<Health> {
     const health = await this.health.check();
-    if (health.status === 'error') res.status(HttpStatus.SERVICE_UNAVAILABLE);
+    if (health.status === HealthStatus.Error) res.status(HttpStatus.SERVICE_UNAVAILABLE);
     return health;
   }
 }

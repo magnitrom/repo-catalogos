@@ -1,17 +1,24 @@
 import type { Clock } from '../../common/application/clock.port';
-import { toIsoUtc } from '../../common/domain/iso-date';
-import type { PasswordHasher } from '../../auth/application/password-hasher.port';
-import { PERMISSION_DESCRIPTIONS, ROLE_DEFINITIONS, type Permission } from '../../auth/domain/rbac';
 import {
-  evaluateRow,
+  LoadSettings,
+  PERMISSION_DESCRIPTIONS,
+  ROLE_DEFINITIONS,
+  SEED_USERS,
+} from '../../common/constants';
+import { toIsoUtc } from '../../common/domain/iso-date';
+import {
   ImportOutcome,
-  type CatalogRow,
-  type RowEvaluation,
-} from '../domain/import-policy';
+  ImportReason,
+  PersistenceStatus,
+  type Permission,
+  type Role,
+} from '../../common/enums';
+import type { PasswordHasher } from '../../auth/application/password-hasher.port';
+import { finding, type ImportFinding } from '../domain/import-finding';
+import { evaluateRow, type RowEvaluation } from '../domain/import-policy';
 import type { CatalogSource } from './catalog-source.port';
 import type { LoadRepository } from './load-repository.port';
 import type { LoadReport, LoadSummary, ReportRow } from './load-report.port';
-import { SEED_USERS } from './seed-users';
 
 /**
  * Carga inicial del catálogo (HU-01, ADR-012, ADR-016, ADR-017). Evalúa cada fila con la política
@@ -44,10 +51,10 @@ export class LoadCatalog {
         code,
         description: PERMISSION_DESCRIPTIONS[code],
       })),
-      roles: Object.entries(ROLE_DEFINITIONS).map(([code, def]) => ({
+      roles: (Object.keys(ROLE_DEFINITIONS) as Role[]).map((code) => ({
         code,
-        name: def.name,
-        permissions: def.permissions,
+        name: ROLE_DEFINITIONS[code].name,
+        permissions: ROLE_DEFINITIONS[code].permissions,
       })),
       users: await Promise.all(
         SEED_USERS.map(async (u) => ({
@@ -90,18 +97,18 @@ export class LoadCatalog {
     const sourceIds = new Map<string, number>();
 
     return evaluations.map((e) => {
-      const key = e.original.join('\u0001');
+      const key = e.original.join(LoadSettings.RowKeySeparator);
       const exactLine = exact.get(key);
       if (exactLine === undefined) exact.set(key, e.line);
       if (!e.row) return e;
       if (exactLine !== undefined) {
-        return reject(e, `Duplicado exacto: igual a la línea ${exactLine}`);
+        return reject(e, finding(ImportReason.ExactDuplicate, exactLine));
       }
       const first = upcs.get(e.row.upcCode);
       if (first) {
         return reject(
           e,
-          `UpcCode duplicado: ${e.row.upcCode} ya aparece en la línea ${first.line} (Id ${first.sourceId}); se conserva la primera aparición`,
+          finding(ImportReason.DuplicateUpcCode, e.row.upcCode, first.line, first.sourceId),
         );
       }
       upcs.set(e.row.upcCode, e);
@@ -113,44 +120,39 @@ export class LoadCatalog {
       return {
         ...e,
         outcome: ImportOutcome.AcceptedWithObservations,
-        reasons: [
-          `Id de origen ${e.sourceId} repetido (también en la línea ${previousLine}); se carga porque el UPC es distinto`,
-          ...e.reasons,
-        ],
+        reasons: [finding(ImportReason.RepeatedSourceId, e.sourceId, previousLine), ...e.reasons],
       };
     });
   }
 }
 
-function reject(e: RowEvaluation, reason: string): RowEvaluation {
+function reject(e: RowEvaluation, reason: ImportFinding): RowEvaluation {
   return { ...e, outcome: ImportOutcome.Rejected, reasons: [reason, ...e.reasons], row: null };
 }
 
 function countOutcomes(evaluations: RowEvaluation[]): Record<ImportOutcome, number> {
-  const counts: Record<ImportOutcome, number> = {
-    [ImportOutcome.Accepted]: 0,
-    [ImportOutcome.Normalized]: 0,
-    [ImportOutcome.AcceptedWithObservations]: 0,
-    [ImportOutcome.Rejected]: 0,
-  };
+  const counts = Object.fromEntries(Object.values(ImportOutcome).map((o) => [o, 0])) as Record<
+    ImportOutcome,
+    number
+  >;
   evaluations.forEach((e) => counts[e.outcome]++);
   return counts;
 }
 
-/** Agrupa por el motivo principal (el texto antes de los dos puntos o la comilla). */
-function countRejections(evaluations: RowEvaluation[]): Record<string, number> {
-  const counts: Record<string, number> = {};
+/** Agrupa las filas rechazadas por su motivo principal (el primero). */
+function countRejections(evaluations: RowEvaluation[]): Partial<Record<ImportReason, number>> {
+  const counts: Partial<Record<ImportReason, number>> = {};
   evaluations
     .filter((e) => e.outcome === ImportOutcome.Rejected)
     .forEach((e) => {
-      const key = (e.reasons[0] ?? 'Sin motivo').split(/[:"]/)[0]!.trim();
-      counts[key] = (counts[key] ?? 0) + 1;
+      const code = e.reasons[0]!.code;
+      counts[code] = (counts[code] ?? 0) + 1;
     });
-  return Object.fromEntries(Object.entries(counts).sort(([a], [b]) => a.localeCompare(b)));
+  return counts;
 }
 
 function toReportRow(e: RowEvaluation, inserted: Set<string>): ReportRow {
-  const row: CatalogRow | null = e.row;
+  const row = e.row;
   return {
     line: e.line,
     sourceId: e.sourceId,
@@ -162,6 +164,10 @@ function toReportRow(e: RowEvaluation, inserted: Set<string>): ReportRow {
       dateAdded: toIsoUtc(row.dateAdded),
       updatedDate: toIsoUtc(row.updatedDate),
     },
-    persistence: row ? (inserted.has(row.upcCode) ? 'inserted' : 'existing') : null,
+    persistence: row
+      ? inserted.has(row.upcCode)
+        ? PersistenceStatus.Inserted
+        : PersistenceStatus.Existing
+      : null,
   };
 }

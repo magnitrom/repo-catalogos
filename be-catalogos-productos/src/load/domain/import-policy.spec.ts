@@ -1,7 +1,10 @@
-import { evaluateRow, ImportOutcome, type RawRow } from './import-policy';
+import { ImportOutcome, ImportReason } from '../../common/enums';
+import { evaluateRow, type RawRow, type RowEvaluation } from './import-policy';
 
 /** Construye una fila cruda a partir de una línea simple del CSV (sin comillas). */
 const row = (line: number, csv: string): RawRow => ({ line, fields: csv.split(',') });
+
+const codes = (r: RowEvaluation): ImportReason[] => r.reasons.map((x) => x.code);
 
 describe('evaluateRow (política de importación)', () => {
   it('acepta una fila limpia (Id 1)', () => {
@@ -46,7 +49,8 @@ describe('evaluateRow (política de importación)', () => {
     );
     expect(r.outcome).toBe(ImportOutcome.Normalized);
     expect(r.row?.upcCode).toBe('863794026546');
-    expect(r.reasons.join()).toMatch(/espacios.*UpcCode/);
+    expect(codes(r)).toEqual([ImportReason.TrimmedSpaces]);
+    expect(r.reasons[0]?.message).toMatch(/UpcCode/);
   });
 
   it('normaliza códigos en minúsculas (Id 108)', () => {
@@ -59,6 +63,7 @@ describe('evaluateRow (política de importación)', () => {
     expect(r.outcome).toBe(ImportOutcome.Normalized);
     expect(r.row?.categoryCode).toBe('LAC');
     expect(r.row?.subCategoryCode).toBe('LAC-YOG');
+    expect(codes(r)).toEqual([ImportReason.UppercasedCodes]);
   });
 
   it('normaliza una fecha dd/mm/yyyy HH:mm asumiendo UTC (Id 116)', () => {
@@ -70,7 +75,8 @@ describe('evaluateRow (política de importación)', () => {
     );
     expect(r.outcome).toBe(ImportOutcome.Normalized);
     expect(r.row?.dateAdded).toEqual(new Date('2026-03-15T10:00:00Z'));
-    expect(r.reasons.join()).toMatch(/UTC/);
+    expect(codes(r)).toEqual([ImportReason.DateConverted]);
+    expect(r.reasons[0]?.message).toMatch(/UTC/);
   });
 
   it('acepta con observaciones una descripción vacía y la guarda como null (Id 111)', () => {
@@ -82,6 +88,7 @@ describe('evaluateRow (política de importación)', () => {
     );
     expect(r.outcome).toBe(ImportOutcome.AcceptedWithObservations);
     expect(r.row?.upcDescription).toBeNull();
+    expect(codes(r)).toEqual([ImportReason.EmptyDescription]);
   });
 
   it('deduce la categoría vacía del prefijo de la subcategoría, con observación (Id 113)', () => {
@@ -93,7 +100,7 @@ describe('evaluateRow (política de importación)', () => {
     );
     expect(r.outcome).toBe(ImportOutcome.AcceptedWithObservations);
     expect(r.row?.categoryCode).toBe('LIM');
-    expect(r.reasons.join()).toMatch(/deduj/);
+    expect(codes(r)).toEqual([ImportReason.CategoryDeduced]);
   });
 
   it('conserva las fechas cuando la modificación es anterior al alta, con observación (Id 117)', () => {
@@ -106,54 +113,55 @@ describe('evaluateRow (política de importación)', () => {
     expect(r.outcome).toBe(ImportOutcome.AcceptedWithObservations);
     expect(r.row?.dateAdded).toEqual(new Date('2026-06-20T10:00:00Z'));
     expect(r.row?.updatedDate).toEqual(new Date('2026-01-05T09:00:00Z'));
+    expect(codes(r)).toEqual([ImportReason.UpdatedBeforeAdded]);
   });
 
   it.each([
     [
       32,
       '103,Agua Mineral 1.5L Pack 6,10433218194,BEB,BEB-AGU,2026-03-10T15:20:00Z,2026-04-02T18:45:00Z,mrivera,mrivera',
-      /UpcCode/,
+      ImportReason.InvalidUpcCode,
     ],
     [
       39,
       '104,Queso Crema 200g,4.24E+11,LAC,LAC-QUE,2026-03-10T15:20:00Z,2026-04-02T18:45:00Z,kmartinez,kmartinez',
-      /UpcCode/,
+      ImportReason.InvalidUpcCode,
     ],
     [
       45,
       '105,Detergente Líquido 3L,32871O122691,LIM,LIM-DET,2026-03-10T15:20:00Z,2026-04-02T18:45:00Z,acastro,acastro',
-      /UpcCode/,
+      ImportReason.InvalidUpcCode,
     ],
     [
       81,
       '112,Leche Deslactosada 1L,166978480180,BEB,LAC-LEC,2026-03-10T15:20:00Z,2026-04-02T18:45:00Z,dhernandez,dhernandez',
-      /Contradicción/,
+      ImportReason.CategoryContradiction,
     ],
     [
       91,
       '114,Nachos Queso 200g,814893252886,SNK,,2026-03-10T15:20:00Z,2026-04-02T18:45:00Z,mrivera,mrivera',
-      /SubCategoryCode/,
+      ImportReason.MissingSubCategory,
     ],
     [
       101,
       '115,Pan Dulce Concha 4u,911718227828,PAN,PAN-DUL,2026-02-30T10:00:00Z,2026-04-02T18:45:00Z,kmartinez,kmartinez',
-      /DateAdded/,
+      ImportReason.InvalidDate,
     ],
     [
       116,
       '118,Cereal Maíz Azucarado 500g, Pack 2,930103105183,SNK,SNK-GAL,2026-03-10T15:20:00Z,2026-04-02T18:45:00Z,jlopez,jlopez',
-      /columnas/,
+      ImportReason.ColumnCount,
     ],
     [
       999,
       '900,Prueba,123456789012,BEB,BEB_AGU,2026-03-10T15:20:00Z,2026-04-02T18:45:00Z,a,a',
-      /SubCategoryCode/,
+      ImportReason.InvalidSubCategoryFormat,
     ],
   ])('rechaza la fila de la línea %i con su motivo', (line, csv, reason) => {
     const r = evaluateRow(row(line, csv));
     expect(r.outcome).toBe(ImportOutcome.Rejected);
     expect(r.row).toBeNull();
-    expect(r.reasons.join()).toMatch(reason);
+    expect(codes(r)).toEqual([reason]);
     expect(r.original).toEqual(csv.split(','));
   });
 });

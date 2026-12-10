@@ -1,0 +1,14 @@
+/** Expresiones regulares de validación y formato. Ninguna lleva la bandera `g`: no guardan estado. */
+export const Patterns = {
+  /** UPC: exactamente 12 dígitos, conservando ceros iniciales (ADR-013). */
+  UpcCode: /^\d{12}$/,
+  CategoryCode: /^[A-Z0-9]+$/,
+  /** `CATEGORIA-SUB`: el prefijo es el código de la categoría. */
+  SubCategoryCode: /^[A-Z0-9]+-[A-Z0-9]+$/,
+  /** `YYYY-MM-DDTHH:mm:ssZ`, el formato de intercambio de la API. */
+  IsoUtcDateTime: /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})Z$/,
+  /** `dd/mm/yyyy HH:mm[:ss]`, formato alternativo que aparece en el CSV. */
+  DayFirstDateTime: /^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})(?::(\d{2}))?$/,
+  IsoMilliseconds: /\.\d{3}Z$/,
+  NumericId: /^\d+$/,
+} as const;

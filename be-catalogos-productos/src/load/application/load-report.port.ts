@@ -1,15 +1,15 @@
-import type { ImportOutcome } from '../domain/import-policy';
-
-export type Persistence = 'inserted' | 'existing' | null;
+import type { ImportOutcome, ImportReason, PersistenceStatus } from '../../common/enums';
+import type { ImportFinding } from '../domain/import-finding';
 
 export interface ReportRow {
   line: number;
   sourceId: string;
   outcome: ImportOutcome;
-  reasons: string[];
+  reasons: ImportFinding[];
   original: string[];
   normalized: Record<string, string | number | null> | null;
-  persistence: Persistence;
+  /** `null` si la fila fue rechazada. */
+  persistence: PersistenceStatus | null;
 }
 
 export interface LoadReportData {
@@ -25,7 +25,8 @@ export interface LoadSummary {
   subCategories: number;
   products: { valid: number; inserted: number; existing: number };
   usersInserted: string[];
-  rejectedByReason: Record<string, number>;
+  /** Filas rechazadas agrupadas por su motivo principal. */
+  rejectedByReason: Partial<Record<ImportReason, number>>;
   reportPath: string;
 }
 
@@ -34,5 +35,3 @@ export interface LoadReport {
   /** @returns ruta del reporte escrito. */
   write(report: LoadReportData): Promise<string>;
 }
-
-export const LOAD_REPORT = Symbol('LOAD_REPORT');

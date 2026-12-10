@@ -82,4 +82,32 @@ export default tseslint.config(
       ],
     },
   },
+  // Valores centralizados (gobernanza 4.2): enums, constantes y mensajes son TypeScript puro que
+  // cualquier capa puede importar; por eso no dependen de librerías ni de otras capas.
+  {
+    files: ['src/common/{enums,constants,messages}/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@nestjs/*', '@prisma/*', 'csv-parse*', 'bcrypt', 'express', 'class-*'],
+              message: 'common/{enums,constants,messages} no importa librerías.',
+            },
+            {
+              group: [
+                '**/domain/**',
+                '**/application/**',
+                '**/infrastructure/**',
+                '**/interfaces/**',
+                '**/generated/**',
+              ],
+              message: 'common/{enums,constants,messages} solo se importan entre sí.',
+            },
+          ],
+        },
+      ],
+    },
+  },
 );

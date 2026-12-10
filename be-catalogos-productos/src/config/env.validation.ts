@@ -1,7 +1,7 @@
 import { plainToInstance, Transform } from 'class-transformer';
 import {
   IsBoolean,
-  IsIn,
+  IsEnum,
   IsInt,
   IsNotEmpty,
   IsString,
@@ -9,9 +9,15 @@ import {
   Min,
   validateSync,
 } from 'class-validator';
+import { DETAIL_SEPARATOR, LIST_SEPARATOR } from '../common/constants';
+import { LogLevel } from '../common/enums';
+import { ERROR_MESSAGES } from '../common/messages';
+
+/** Las variables de entorno llegan como texto; `true`/`false` se convierten a booleano. */
+const BOOLEAN_TEXT: Readonly<Record<string, boolean>> = { true: true, false: false };
 
 const toBoolean = ({ value }: { value: unknown }): unknown =>
-  value === 'true' ? true : value === 'false' ? false : value;
+  typeof value === 'string' && value in BOOLEAN_TEXT ? BOOLEAN_TEXT[value] : value;
 
 /** Variables de entorno de la API. Ver `.env.example` y la sección 4.6 de la gobernanza. */
 export class EnvironmentVariables {
@@ -53,8 +59,8 @@ export class EnvironmentVariables {
   @IsNotEmpty()
   CSV_PATH!: string;
 
-  @IsIn(['error', 'warn', 'log', 'debug'])
-  LOG_LEVEL!: 'error' | 'warn' | 'log' | 'debug';
+  @IsEnum(LogLevel)
+  LOG_LEVEL!: LogLevel;
 }
 
 /**
@@ -66,9 +72,9 @@ export function validate(config: Record<string, unknown>): EnvironmentVariables 
   const errors = validateSync(env);
   if (errors.length > 0) {
     const detail = errors
-      .map((e) => `${e.property}: ${Object.values(e.constraints ?? {}).join(', ')}`)
-      .join('; ');
-    throw new Error(`Configuración inválida. Revisa .env (ver .env.example). ${detail}`);
+      .map((e) => `${e.property}: ${Object.values(e.constraints ?? {}).join(LIST_SEPARATOR)}`)
+      .join(DETAIL_SEPARATOR);
+    throw new Error(ERROR_MESSAGES.invalidConfiguration(detail));
   }
   return env;
 }

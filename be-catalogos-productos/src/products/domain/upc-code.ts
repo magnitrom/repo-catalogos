@@ -1,12 +1,13 @@
+import { Patterns, UPC_CODE_LENGTH } from '../../common/constants';
 import { DomainError } from '../../common/domain/domain-error';
-
-const UPC_PATTERN = /^\d{12}$/;
+import { DomainErrorCode } from '../../common/enums';
+import { ERROR_MESSAGES } from '../../common/messages';
 
 export class InvalidUpcCodeError extends DomainError {
-  readonly code = 'INVALID_UPC_CODE';
+  readonly code = DomainErrorCode.InvalidUpcCode;
 
   constructor(raw: string) {
-    super(`El código UPC "${raw}" no es válido: debe tener exactamente 12 dígitos`);
+    super(ERROR_MESSAGES.invalidUpcCode(raw, UPC_CODE_LENGTH));
   }
 }
 
@@ -18,7 +19,7 @@ export class UpcCode {
   private constructor(readonly value: string) {}
 
   static isValid(raw: string): boolean {
-    return UPC_PATTERN.test(raw);
+    return Patterns.UpcCode.test(raw);
   }
 
   /** @throws InvalidUpcCodeError si `raw` no tiene exactamente 12 dígitos. */

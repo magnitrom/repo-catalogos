@@ -1,28 +1,14 @@
+import {
+  CSV_HEADER,
+  LIST_SEPARATOR,
+  Patterns,
+  SUB_CATEGORY_SEPARATOR,
+  UPC_CODE_LENGTH,
+} from '../../common/constants';
 import { parseIsoUtc, toIsoUtc, utcDate } from '../../common/domain/iso-date';
+import { CsvColumn, ImportOutcome, ImportReason } from '../../common/enums';
 import { UpcCode } from '../../products/domain/upc-code';
-
-/**
- * Política de importación (ADR-017). Principio: no inventar información, no perder registros en
- * silencio y no comprometer la integridad de la base. Cada fila termina en un solo resultado.
- */
-export enum ImportOutcome {
-  Accepted = 'accepted',
-  Normalized = 'normalized',
-  AcceptedWithObservations = 'accepted_with_observations',
-  Rejected = 'rejected',
-}
-
-export const CSV_HEADER = [
-  'Id',
-  'UpcDescription',
-  'UpcCode',
-  'CategoryCode',
-  'SubCategoryCode',
-  'DateAdded',
-  'UpdatedDate',
-  'AddedBy',
-  'ModifiedBy',
-] as const;
+import { finding, type ImportFinding } from './import-finding';
 
 /** Fila tal como sale del archivo, con su número de línea real. */
 export interface RawRow {
@@ -47,21 +33,21 @@ export interface RowEvaluation {
   line: number;
   sourceId: string;
   outcome: ImportOutcome;
-  /** Motivos en lenguaje de negocio: rechazos, observaciones y normalizaciones. */
-  reasons: string[];
+  /** Rechazos, observaciones y normalizaciones, en ese orden. */
+  reasons: ImportFinding[];
   original: string[];
   row: CatalogRow | null;
 }
 
-const CATEGORY_PATTERN = /^[A-Z0-9]+$/;
-const SUB_CATEGORY_PATTERN = /^[A-Z0-9]+-[A-Z0-9]+$/;
-const DAY_FIRST = /^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})(?::(\d{2}))?$/;
-
-/** Acumula los hallazgos de una fila y decide el resultado por precedencia. */
+/**
+ * Política de importación (ADR-017). Principio: no inventar información, no perder registros en
+ * silencio y no comprometer la integridad de la base. Acumula los hallazgos de una fila y decide el
+ * resultado por precedencia.
+ */
 class Findings {
-  readonly rejections: string[] = [];
-  readonly observations: string[] = [];
-  readonly normalizations: string[] = [];
+  readonly rejections: ImportFinding[] = [];
+  readonly observations: ImportFinding[] = [];
+  readonly normalizations: ImportFinding[] = [];
 
   outcome(): ImportOutcome {
     if (this.rejections.length > 0) return ImportOutcome.Rejected;
@@ -70,26 +56,24 @@ class Findings {
     return ImportOutcome.Accepted;
   }
 
-  reasons(): string[] {
+  reasons(): ImportFinding[] {
     return [...this.rejections, ...this.observations, ...this.normalizations];
   }
 }
 
-function parseDate(name: string, value: string, f: Findings): Date | null {
+function parseDate(column: CsvColumn, value: string, f: Findings): Date | null {
   const iso = parseIsoUtc(value);
   if (iso) return iso;
-  const m = DAY_FIRST.exec(value);
+  const m = Patterns.DayFirstDateTime.exec(value);
   if (m) {
     const [d, mo, y, h, mi] = m.slice(1, 6).map(Number) as [number, number, number, number, number];
     const date = utcDate(y, mo, d, h, mi, Number(m[6] ?? 0));
     if (date) {
-      f.normalizations.push(
-        `${name} convertida de "${value}" a "${toIsoUtc(date)}" (se asume UTC, como el resto del archivo)`,
-      );
+      f.normalizations.push(finding(ImportReason.DateConverted, column, value, toIsoUtc(date)));
       return date;
     }
   }
-  f.rejections.push(`${name} inválida: "${value}" no es una fecha UTC ISO 8601 existente`);
+  f.rejections.push(finding(ImportReason.InvalidDate, column, value));
   return null;
 }
 
@@ -103,9 +87,7 @@ export function evaluateRow(raw: RawRow): RowEvaluation {
 
   // Regla 1: columnas. Una coma sin comillas desplaza todo; no se adivina qué columna sobra.
   if (raw.fields.length !== CSV_HEADER.length) {
-    f.rejections.push(
-      `Cantidad de columnas inválida: se esperaban ${CSV_HEADER.length} y hay ${raw.fields.length} (columnas desplazadas)`,
-    );
+    f.rejections.push(finding(ImportReason.ColumnCount, CSV_HEADER.length, raw.fields.length));
     return { ...base, outcome: f.outcome(), reasons: f.reasons(), row: null };
   }
 
@@ -113,7 +95,7 @@ export function evaluateRow(raw: RawRow): RowEvaluation {
   const trimmed = raw.fields.map((v) => v.trim());
   const spaced = CSV_HEADER.filter((_, i) => trimmed[i] !== raw.fields[i]);
   if (spaced.length > 0)
-    f.normalizations.push(`Se quitaron espacios al borde en: ${spaced.join(', ')}`);
+    f.normalizations.push(finding(ImportReason.TrimmedSpaces, spaced.join(LIST_SEPARATOR)));
 
   const [id, description, upc, categoryIn, subIn, addedIn, updatedIn, addedBy, modifiedBy] =
     trimmed as [string, string, string, string, string, string, string, string, string];
@@ -122,51 +104,51 @@ export function evaluateRow(raw: RawRow): RowEvaluation {
   let category = categoryIn.toUpperCase();
   const sub = subIn.toUpperCase();
   if (category !== categoryIn || sub !== subIn) {
-    f.normalizations.push('Códigos de categoría y subcategoría convertidos a mayúsculas');
+    f.normalizations.push(finding(ImportReason.UppercasedCodes));
   }
 
   // Regla 4: UPC. No se completan ceros: en este archivo hacerlo crearía un duplicado.
   if (!UpcCode.isValid(upc)) {
-    f.rejections.push(`UpcCode inválido "${upc}": debe tener exactamente 12 dígitos`);
+    f.rejections.push(finding(ImportReason.InvalidUpcCode, upc, UPC_CODE_LENGTH));
   }
 
   // Regla 5: subcategoría obligatoria; categoría deducible de su prefijo.
   if (sub === '') {
-    f.rejections.push('SubCategoryCode vacío: es obligatorio');
-  } else if (!SUB_CATEGORY_PATTERN.test(sub)) {
-    f.rejections.push(`SubCategoryCode con formato inválido "${sub}": se espera CATEGORIA-SUB`);
+    f.rejections.push(finding(ImportReason.MissingSubCategory));
+  } else if (!Patterns.SubCategoryCode.test(sub)) {
+    f.rejections.push(finding(ImportReason.InvalidSubCategoryFormat, sub));
   } else {
-    const prefix = sub.split('-')[0] ?? '';
+    const prefix = sub.split(SUB_CATEGORY_SEPARATOR)[0] ?? '';
     if (category === '') {
       category = prefix;
-      f.observations.push(`CategoryCode vacío: se dedujo "${prefix}" de la subcategoría "${sub}"`);
-    } else if (!CATEGORY_PATTERN.test(category)) {
-      f.rejections.push(`CategoryCode con formato inválido "${category}"`);
+      f.observations.push(finding(ImportReason.CategoryDeduced, prefix, sub));
+    } else if (!Patterns.CategoryCode.test(category)) {
+      f.rejections.push(finding(ImportReason.InvalidCategoryFormat, category));
     } else if (prefix !== category) {
       // Regla 6: dos datos presentes que se contradicen; elegir uno sería inventar.
-      f.rejections.push(
-        `Contradicción: la subcategoría "${sub}" pertenece a "${prefix}", no a "${category}"`,
-      );
+      f.rejections.push(finding(ImportReason.CategoryContradiction, sub, prefix, category));
     }
   }
 
   // Regla 7: fechas.
-  const dateAdded = parseDate('DateAdded', addedIn, f);
-  const updatedDate = parseDate('UpdatedDate', updatedIn, f);
+  const dateAdded = parseDate(CsvColumn.DateAdded, addedIn, f);
+  const updatedDate = parseDate(CsvColumn.UpdatedDate, updatedIn, f);
 
   // Regla 8: incoherencia temporal; se conserva el dato original.
   if (dateAdded && updatedDate && updatedDate < dateAdded) {
-    f.observations.push('UpdatedDate es anterior a DateAdded; se conservan las fechas originales');
+    f.observations.push(finding(ImportReason.UpdatedBeforeAdded));
   }
 
   // Regla 9: descripción opcional.
-  if (description === '') f.observations.push('UpcDescription vacía: se guarda como nula');
+  if (description === '') f.observations.push(finding(ImportReason.EmptyDescription));
 
-  if (addedBy === '') f.rejections.push('AddedBy vacío: es obligatorio');
-  if (modifiedBy === '') f.rejections.push('ModifiedBy vacío: es obligatorio');
+  if (addedBy === '') f.rejections.push(finding(ImportReason.MissingAuditUser, CsvColumn.AddedBy));
+  if (modifiedBy === '') {
+    f.rejections.push(finding(ImportReason.MissingAuditUser, CsvColumn.ModifiedBy));
+  }
 
-  const sourceId = /^\d+$/.test(id) ? Number(id) : null;
-  if (sourceId === null) f.observations.push(`Id de origen no numérico "${id}": se guarda nulo`);
+  const sourceId = Patterns.NumericId.test(id) ? Number(id) : null;
+  if (sourceId === null) f.observations.push(finding(ImportReason.NonNumericSourceId, id));
 
   const outcome = f.outcome();
   const row: CatalogRow | null =

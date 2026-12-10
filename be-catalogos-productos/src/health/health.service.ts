@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
+import { HealthStatus } from '../common/enums';
 import { PrismaService } from '../common/infrastructure/prisma.service';
 
 export interface Health {
-  status: 'ok' | 'error';
-  api: 'ok';
-  database: 'ok' | 'error';
+  status: HealthStatus;
+  api: HealthStatus.Ok;
+  database: HealthStatus;
 }
 
 /** Estado de la API y de la base (decisión D-02: servicio simple, sin capas). */
@@ -14,9 +15,9 @@ export class HealthService {
 
   async check(): Promise<Health> {
     const database = await this.prisma.$queryRaw`SELECT 1`.then(
-      () => 'ok' as const,
-      () => 'error' as const,
+      () => HealthStatus.Ok,
+      () => HealthStatus.Error,
     );
-    return { status: database === 'ok' ? 'ok' : 'error', api: 'ok', database };
+    return { status: database, api: HealthStatus.Ok, database };
   }
 }

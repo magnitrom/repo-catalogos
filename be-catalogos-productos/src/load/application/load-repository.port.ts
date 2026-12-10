@@ -23,5 +23,3 @@ export interface ApplyResult {
 export interface LoadRepository {
   apply(data: LoadData): Promise<ApplyResult>;
 }
-
-export const LOAD_REPOSITORY = Symbol('LOAD_REPOSITORY');

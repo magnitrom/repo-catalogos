@@ -1,4 +1,5 @@
-const ISO_UTC = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})Z$/;
+import { UTC_DESIGNATOR } from '../constants/date.constants';
+import { Patterns } from '../constants/patterns.constants';
 
 /**
  * Construye una fecha UTC y devuelve `null` si algún componente no existe en el calendario
@@ -25,7 +26,7 @@ export function utcDate(
 
 /** Interpreta `YYYY-MM-DDTHH:mm:ssZ`; `null` si el formato o la fecha no son válidos. */
 export function parseIsoUtc(value: string): Date | null {
-  const m = ISO_UTC.exec(value);
+  const m = Patterns.IsoUtcDateTime.exec(value);
   if (!m) return null;
   const [y, mo, d, h, mi, s] = m.slice(1).map(Number) as [
     number,
@@ -40,5 +41,5 @@ export function parseIsoUtc(value: string): Date | null {
 
 /** Formato de intercambio de la API: UTC ISO 8601 sin milisegundos. */
 export function toIsoUtc(date: Date): string {
-  return date.toISOString().replace(/\.\d{3}Z$/, 'Z');
+  return date.toISOString().replace(Patterns.IsoMilliseconds, UTC_DESIGNATOR);
 }
