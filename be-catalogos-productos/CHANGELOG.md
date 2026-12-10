@@ -1,0 +1,42 @@
+# Changelog
+
+Todos los cambios notables de la API se documentan aquí. El formato sigue
+[Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
+[versionado semántico](https://semver.org/lang/es/).
+
+## [Unreleased]
+
+### Agregado
+
+- Gobernanza del proyecto: reglas de arquitectura, convenciones, calidad, seguridad y entrega
+  (`docs/GOVERNANCE.md`, `AGENTS.md`).
+- Registro de decisiones de arquitectura con 16 ADR sobre las diferencias con el enunciado
+  (`docs/adr/`).
+
+### Cambiado
+
+### Corregido
+
+### Seguridad
+
+- El inicio de sesión se hace por POST con las credenciales en el cuerpo, no en la URL (HU-03).
+- El secreto que firma los tokens vive solo en el servidor; el Front no lo conoce (HU-03).
+- Los tokens expiran a las 8 horas; al vencer hay que iniciar sesión de nuevo (HU-03).
+- El token viaja en una cookie que el navegador no deja leer a los scripts; hay cierre de sesión
+  (HU-03).
+- El token nunca va dentro de los datos del producto; se acepta cookie o cabecera en todo método
+  (HU-02).
+- Las contraseñas se guardan cifradas con hash; soporte las restablece con un comando (HU-01,
+  HU-03).
+- Un inicio de sesión fallido responde siempre el mismo mensaje (HU-03).
+- Los errores inesperados no exponen detalle interno; soporte lo busca en el log por identificador
+  (HU-02).
+- Solo el Front autorizado puede llamar a la API desde un navegador (HU-03).
+- Eliminar un producto exige el método DELETE; no existe un enlace que borre (HU-02).
+- No se versiona ningún archivo `.env`; se parte de `.env.example` (README).
+- La carga inicial se ejecuta solo desde un comando, no desde la red (HU-01).
+- El código UPC se guarda como texto de 12 dígitos para no perder ceros iniciales (HU-01, HU-02).
+- Las fechas y usuarios de auditoría los fija el servidor; lo que envíe el cliente se ignora
+  (HU-02).
+- La unicidad del UPC la garantiza la base de datos y la API responde 409 (HU-02).
+- La carga inicial rechaza con motivo las filas inválidas del CSV y deja un reporte (HU-01).

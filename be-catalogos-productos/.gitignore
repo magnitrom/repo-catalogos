@@ -1,0 +1,11 @@
+/node_modules
+/dist
+/coverage
+*.log
+.DS_Store
+.env
+.env.*
+!.env.example
+
+# Reportes de la carga inicial (ADR-016)
+/reports
