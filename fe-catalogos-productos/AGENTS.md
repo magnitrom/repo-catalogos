@@ -10,18 +10,27 @@ contrato de la API (`/docs` del backend). Fechas UTC ISO 8601 hacia la API; legi
 
 ## Estructura
 
-`app/` (rutas y layouts, sin `fetch`) → `components/products/` y `components/ui/` → `lib/api/`
-(único cliente HTTP, con `credentials: 'include'`), `lib/contracts/` (esquemas Zod del contrato),
-`lib/session/` (único acceso al almacenamiento: solo rol y nombre, nunca un token),
-`lib/validation/` (esquemas de formulario), `hooks/`. Capas simples, sin hexagonal. Toda librería
-externa (salvo React y Next) se usa a través de un módulo de `lib/`.
+Diseño atómico: `app/(auth)` y `app/(app)` (rutas y layouts, sin `fetch`) →
+`components/<dominio>/` (`auth`, `catalog`, `products`, `users`, `roles`) →
+`components/ui/organisms` → `molecules` → `atoms`. Consumo de servicios hexagonal (D-13):
+`core/<módulo>/{domain,application,infrastructure}`; la interfaz solo usa casos de uso vía
+`useServices()` (`lib/services`); `core/container.ts` elige adaptador HTTP o de maquetación
+(catálogo y productos, D-10). Único `fetch` en `core/shared/infrastructure/http-client.ts`
+(`credentials: 'include'`, refresh ante 401). `common/`: enums, constantes, utilidades e i18n
+(D-15). `lib/session/` (sesión en memoria desde `/auth/me`), `lib/preferences/` (único acceso a
+`localStorage`), `lib/validation/` (esquemas de formulario), `hooks/`. Pantallas aprobadas en
+`docs/design/mockups.html`.
 
 ## Convenciones
 
 - Componentes `PascalCase.tsx`, hooks `useCamelCase.ts`, módulos de `lib/` kebab-case.
 - Identificadores en inglés; textos de pantalla, documentación y commits en español.
-- CSS Modules con variables en `app/globals.css`. Formularios con `react-hook-form` + Zod.
-- `"use client"` solo en pantallas que lo necesitan (login y productos).
+- Ningún texto de pantalla en el código: claves de `common/i18n/messages/es.json` con
+  `useTranslations` (D-14). Ninguna ruta, permiso, límite o patrón escrito a mano: `common/` (D-15).
+- Tailwind CSS 4 con los tokens de `app/globals.css` (`@theme`); no hay colores fuera de ellos.
+  Formularios con `react-hook-form` + Zod.
+- Las páginas de `app/` son de servidor y envuelven en `<Suspense>` la pantalla de cliente; los
+  hooks de navegación (`usePathname`, `useSearchParams`) solo dentro de `<Suspense>`.
 - Cada pantalla maneja cargando, vacío, error y éxito. Usable en 375 px.
 - Conventional Commits con alcance y HU: `feat(front): … (HU-02)`. `feat`/`fix` actualizan
   `CHANGELOG.md` en el mismo commit.
@@ -32,7 +41,7 @@ externa (salvo React y Next) se usa a través de un módulo de `lib/`.
 
 ## Qué no tocar sin leer la sección 8 de la gobernanza
 
-`lib/session/`, `lib/api/` y el manejo de roles. Nunca secretos en `NEXT_PUBLIC_`; no existe
+`lib/session/`, `core/shared/infrastructure/`, `core/auth/` y el manejo de roles. Nunca secretos en `NEXT_PUBLIC_`; no existe
 `NEXT_PUBLIC_JWT_SECRET`. El token va en cookie httpOnly: el Front nunca lo lee. Las diferencias con
 el enunciado ya están decididas en [`docs/adr/`](docs/adr/README.md); no se reabren sin un ADR
 nuevo.
