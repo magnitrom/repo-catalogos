@@ -45,6 +45,7 @@ ia/
 | 2026-12-09 | HU-01 implementada: esquema y migraciones, política de importación, lectura del CSV, caso de uso de carga, `npm run db:load`, `/health`, ADR-017                                          | `planes/005-plan-hu-01.md`                                                                                        |
 | 2026-12-09 | Literales del backend centralizados en `src/common/{enums,constants,messages}` y convención en la gobernanza                                                                              | `be-catalogos-productos/docs/GOVERNANCE.md`                                                                       |
 | 2026-12-09 | Front: línea gráfica y mock aprobados, ADR-018 (`GET /users`), maquetación con Tailwind sobre datos de maquetación y revisión visual en escritorio y móvil                                | `prompts/fe-001-diseno-y-maquetacion.md`, `planes/fe-001-linea-grafica-y-pantallas.md`                            |
+| 2026-12-09 | Front: integración con la API (auth con refresh, cambio de contraseña, usuarios y roles), textos en i18n, carpeta `common/` y hexagonal en `core/`; ADR-018 del Front retirado | `prompts/fe-002-integracion-i18n-hexagonal.md`, `planes/fe-002-integracion-i18n-hexagonal.md` |
 
 El repositorio contiene la API (`be-catalogos-productos/`, NestJS) y el Front
 (`fe-catalogos-productos/`, Next.js). Esta carpeta `ia/` es única y vive en la raíz; cada entrada
