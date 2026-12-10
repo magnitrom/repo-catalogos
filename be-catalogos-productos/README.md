@@ -20,6 +20,15 @@ curl http://localhost:3000/health
 # {"status":"ok","api":"ok","database":"ok"}; 503 con "database":"error" si la base no responde
 ```
 
+En contenedor, desde la raíz del repositorio (con este `.env` ya copiado: de él toma `JWT_SECRET` y
+el resto; la conexión a la base la fija el compose):
+
+```bash
+docker compose --profile api up -d --build   # aplica las migraciones al arrancar
+docker compose ps                            # "api" pasa a (healthy) cuando /health responde
+docker compose exec api npm run db:load:prod # carga inicial dentro del contenedor
+```
+
 Con la API en marcha, el contrato vivo está en `http://localhost:3000/docs` (OpenAPI) y el contrato
 para el Front en [`docs/CONTRACT.md`](docs/CONTRACT.md).
 

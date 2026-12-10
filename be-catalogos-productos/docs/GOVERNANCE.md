@@ -256,6 +256,7 @@ Con una contraseña temporal pendiente de cambio solo responden `/auth/me`, `/au
 | `test:e2e`            | Pruebas e2e con supertest contra la BD de desarrollo    |
 | `db:migrate`          | Aplica migraciones pendientes                           |
 | `db:load`             | Ejecuta la carga inicial y muestra el resumen (ADR-012) |
+| `db:load:prod`        | La misma carga desde `dist/` (contenedor de la API)     |
 | `user:reset-password` | Restablece la contraseña de un usuario (ADR-020)        |
 
 ### 4.6 Configuración
@@ -313,8 +314,8 @@ Sin meta de cobertura porcentual.
 
 - Índices en `upc_code` y en todas las foráneas.
 - Carga en lote, en una transacción, con upsert por `upc_code`.
-- Listado completo sin paginar: el catálogo tiene ~100 productos y el PDF pide «todos los
-  productos». Si el volumen crece, paginar y registrarlo (decisión D-06).
+- Listados paginados en la API (20 por página, hasta 100; diseño 010): todos los productos se
+  recorren por páginas con el `total`; búsqueda y orden en la base (decisión D-06).
 - Sin N+1: el listado trae categoría y subcategoría con un `include` o un `join`.
 
 ## 7. Observabilidad
@@ -332,7 +333,8 @@ Logger de NestJS. Sin librerías de logging adicionales (KISS).
   error. Es el enlace entre lo que ve el cliente y lo que ve soporte (ADR-008).
 - Nunca contraseñas, tokens, cookies ni cuerpos de login en logs.
 - La carga deja su detalle en `reports/load-<fecha>.json` (ADR-016).
-- `/health` (HU-E2) responde `{ status, api, database }`. La API no va en el compose (decisión D-08).
+- `/health` (HU-E2) responde `{ status, api, database }` y es el healthcheck de la API en el compose
+  (perfil `api`, decisión D-08).
 
 ## 8. Seguridad
 
@@ -423,8 +425,9 @@ el siguiente `db:load` lo duplicara.
 |      | existe → 404»; un UUID no aporta y complica las pruebas a mano.                             |
 | D-05 | Idempotencia de la carga por `upc_code`; `source_id` solo informativo (el CSV repite        |
 |      | el Id 2 y el Id 50).                                                                        |
-| D-06 | Listado sin paginar (ver sección 6).                                                        |
-| D-08 | La API corre fuera del compose con `npm run start:dev`; el compose queda como se recibió.   |
+| D-06 | Listados paginados con búsqueda y orden en la API (sección 6, diseño 010).                  |
+| D-08 | La API corre con `npm run start:dev` o en el compose con el perfil `api` (`/health` como    |
+|      | healthcheck); sin el perfil, el compose levanta solo la base, como se recibió.              |
 | D-07 | Comandos de consola (`db:load`, `user:reset-password`) como `interfaces/cli/` dentro        |
 |      | del módulo dueño, invocando el mismo caso de uso que usaría un controlador.                 |
 
