@@ -5,4 +5,11 @@ export const InjectionToken = {
   LoadRepository: Symbol('LoadRepository'),
   LoadReport: Symbol('LoadReport'),
   PasswordHasher: Symbol('PasswordHasher'),
+  RandomSource: Symbol('RandomSource'),
+  UserRepository: Symbol('UserRepository'),
+  SessionRepository: Symbol('SessionRepository'),
+  TokenService: Symbol('TokenService'),
+  SessionTtlMs: Symbol('SessionTtlMs'),
+  RoleRepository: Symbol('RoleRepository'),
+  UserAdminRepository: Symbol('UserAdminRepository'),
 } as const;

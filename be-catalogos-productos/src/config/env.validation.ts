@@ -5,11 +5,12 @@ import {
   IsInt,
   IsNotEmpty,
   IsString,
+  Matches,
   Max,
   Min,
   validateSync,
 } from 'class-validator';
-import { DETAIL_SEPARATOR, LIST_SEPARATOR } from '../common/constants';
+import { DETAIL_SEPARATOR, LIST_SEPARATOR, Patterns } from '../common/constants';
 import { LogLevel } from '../common/enums';
 import { ERROR_MESSAGES } from '../common/messages';
 
@@ -35,12 +36,10 @@ export class EnvironmentVariables {
   @IsNotEmpty()
   JWT_SECRET!: string;
 
-  @IsString()
-  @IsNotEmpty()
+  @Matches(Patterns.Duration)
   JWT_EXPIRES_IN!: string;
 
-  @IsString()
-  @IsNotEmpty()
+  @Matches(Patterns.Duration)
   REFRESH_EXPIRES_IN!: string;
 
   @Transform(toBoolean)

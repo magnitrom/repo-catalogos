@@ -6,4 +6,8 @@ export enum Permission {
   ProductsDelete = 'products:delete',
   CatalogRead = 'catalog:read',
   UsersResetPassword = 'users:reset-password',
+  UsersRead = 'users:read',
+  UsersManage = 'users:manage',
+  RolesRead = 'roles:read',
+  RolesManage = 'roles:manage',
 }

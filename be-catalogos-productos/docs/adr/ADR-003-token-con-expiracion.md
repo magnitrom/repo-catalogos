@@ -1,6 +1,6 @@
 # ADR-003 · El token expira
 
-**Fecha:** 2026-12-09 · **Estado:** Aceptada · **Proyectos:** Ambos · **HU:** HU-03
+**Fecha:** 2026-12-09 · **Estado:** Reemplazada por ADR-019 · **Proyectos:** Ambos · **HU:** HU-03
 
 ## Enunciado
 

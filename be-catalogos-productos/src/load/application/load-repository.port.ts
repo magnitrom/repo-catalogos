@@ -5,7 +5,12 @@ export interface LoadData {
   subCategories: { code: string; categoryCode: string }[];
   products: CatalogRow[];
   permissions: { code: string; description: string }[];
-  roles: { code: string; name: string; permissions: string[] }[];
+  /**
+   * `grantOnEveryLoad`: el rol recibe sus permisos en cada carga (solo `admin`, para que le lleguen
+   * los permisos nuevos). Los demás los reciben solo cuando la carga los crea, para no revertir lo
+   * editado por la API.
+   */
+  roles: { code: string; name: string; permissions: string[]; grantOnEveryLoad: boolean }[];
   users: { username: string; passwordHash: string; roleCode: string }[];
 }
 

@@ -11,7 +11,7 @@ import {
   ImportReason,
   PersistenceStatus,
   type Permission,
-  type Role,
+  Role,
 } from '../../common/enums';
 import type { PasswordHasher } from '../../auth/application/password-hasher.port';
 import { finding, type ImportFinding } from '../domain/import-finding';
@@ -55,6 +55,7 @@ export class LoadCatalog {
         code,
         name: ROLE_DEFINITIONS[code].name,
         permissions: ROLE_DEFINITIONS[code].permissions,
+        grantOnEveryLoad: code === Role.Admin,
       })),
       users: await Promise.all(
         SEED_USERS.map(async (u) => ({
