@@ -48,9 +48,11 @@ pueden usar `Authorization: Bearer <accessToken>`; en el navegador no hace falta
    cambio de contraseña: hasta cambiarla, la API solo responde `/auth/me`, `/auth/refresh`,
    `/auth/logout` y `/auth/change-password`; el resto da 403 «Debes cambiar tu contraseña temporal
    antes de continuar».
-2. **Recarga de página:** `GET /auth/me`. Si responde 200, la sesión sigue; si 401, ir al login.
+2. **Recarga de página:** `GET /auth/me`. Si responde 200, la sesión sigue; si 401, aplicar el paso
+   3 (refresh y reintento). Solo si el refresh falla, ir al login: tras 15 minutos sin uso el token
+   de adentro venció, pero la sesión sigue viva.
 3. **Cualquier 401 durante la sesión:** llamar una vez a `POST /auth/refresh` y reintentar la
-   petición original. Si el refresh también responde 401, borrar el estado local e ir al login con el mensaje «La sesión expiró». **Un solo refresh en vuelo:** si varias peticiones reciben 401 a la vez (varias pestañas o llamadas paralelas), el cliente hace una única llamada a `/auth/refresh` y las demás esperan su resultado. El refresh token rota en cada uso; usar el anterior cierra la sesión.
+   petición original. Si el refresh responde 401, reintentar una vez la petición original: otra pestaña pudo haber renovado la sesión al mismo tiempo y las cookies ya son las nuevas. Si ese reintento también da 401, borrar el estado local e ir al login con el mensaje «La sesión expiró». **Un solo refresh en vuelo:** dentro de una pestaña, si varias peticiones reciben 401 a la vez, el cliente hace una única llamada a `/auth/refresh` y las demás esperan su resultado. El refresh token rota en cada uso; usar el anterior hasta 10 segundos después solo responde 401 (otra pestaña que renovó a la vez); más tarde, cierra la sesión.
 4. **Logout:** `POST /auth/logout`, borrar el estado local, ir al login. No exige sesión vigente:
    revoca la sesión aunque el access haya vencido.
 5. **429:** login y refresh admiten 5 intentos por minuto por IP; mostrar el mensaje y esperar.
@@ -92,19 +94,19 @@ Un solo formato para todo error:
 }
 ```
 
-| Código | Cuándo                                                                                                       | `details`                   |
-| ------ | ------------------------------------------------------------------------------------------------------------ | --------------------------- |
-| 400    | Campo obligatorio ausente, formato inválido, campo desconocido, subcategoría que no pertenece a la categoría | Lista `{ field, message }`  |
-| 400    | Contraseña actual incorrecta, nueva fuera de política o igual a la actual                                    | —                           |
-| 400    | Restablecer, desactivarse o cambiarse el rol a uno mismo; rol del sistema; permiso desconocido o de admin    | —                           |
-| 401    | Sin sesión, token inválido o vencido, login fallido, usuario desactivado                                     | —                           |
-| 403    | Sin el permiso requerido, o contraseña temporal pendiente de cambio                                          | —                           |
-| 404    | Producto, categoría, subcategoría, usuario o rol inexistente                                                 | —                           |
-| 409    | `upcCode` ya existe en otro producto                                                                         | `[{ field: "upcCode", … }]` |
-| 409    | Usuario o rol ya existente, rol con usuarios, dejaría sin administradores activos                            | —                           |
-| 429    | Más de 5 intentos por minuto de login o refresh desde la misma IP                                            | —                           |
-| 503    | Base de datos no disponible (`/health`)                                                                      | —                           |
-| 500    | Error inesperado; el detalle queda en el log por `requestId`                                                 | —                           |
+| Código | Cuándo                                                                                                                                  | `details`                   |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| 400    | Campo obligatorio ausente, formato inválido, campo desconocido, subcategoría que no pertenece a la categoría                            | Lista `{ field, message }`  |
+| 400    | Contraseña actual incorrecta, nueva fuera de política o igual a la actual                                                               | —                           |
+| 400    | Restablecer, desactivarse o cambiarse el rol a uno mismo; rol del sistema; permiso desconocido o de admin; rol inexistente en el cuerpo | —                           |
+| 401    | Sin sesión, token inválido o vencido, login fallido, usuario desactivado                                                                | —                           |
+| 403    | Sin el permiso requerido, o contraseña temporal pendiente de cambio                                                                     | —                           |
+| 404    | Producto, categoría, subcategoría, usuario o rol inexistente en la ruta                                                                 | —                           |
+| 409    | `upcCode` ya existe en otro producto                                                                                                    | `[{ field: "upcCode", … }]` |
+| 409    | Usuario o rol ya existente, rol con usuarios, dejaría sin administradores activos                                                       | —                           |
+| 429    | Más de 5 intentos por minuto de login o refresh desde la misma IP                                                                       | —                           |
+| 503    | Base de datos no disponible (`/health`)                                                                                                 | —                           |
+| 500    | Error inesperado; el detalle queda en el log por `requestId`                                                                            | —                           |
 
 Mensajes de 401 que el Front puede mostrar tal cual: «Usuario o contraseña incorrectos», «Inicia
 sesión para continuar», «La sesión expiró. Inicia sesión de nuevo». De 403: «No tienes permiso para
@@ -338,11 +340,11 @@ inactivos: cambiarlos de rol antes).
 **POST /users** · `{ "username": "ana@prueba.local", "role": "lector" }`. `username` es un correo y
 se guarda en minúsculas. La API genera una contraseña temporal con cambio obligatorio y la devuelve
 una sola vez: `{ "user": ManagedUser, "temporaryPassword": "x7Gq-2mLp-9ZtR-4kHw" }`. 409 si el
-usuario existe; 404 si el rol no existe.
+usuario existe; 400 si el rol no existe.
 
 **PATCH /users/:username** · `{ "role"?: string, "active"?: boolean }`. `active: false` desactiva la
 cuenta y cierra todas sus sesiones: su próxima petición y su login responden 401. `active: true` la
-reactiva sin tocar su contraseña. No hay borrado de usuarios. 400 sobre uno mismo; 404 si el rol no
+reactiva sin tocar su contraseña. No hay borrado de usuarios. 400 sobre uno mismo o si el rol no
 existe; 409 si dejaría sin administradores activos.
 
 ## 6. Esquemas para `lib/contracts/`
