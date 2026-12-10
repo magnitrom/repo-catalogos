@@ -313,6 +313,17 @@ describe('Productos (e2e)', () => {
       expect(errorOf(res).details?.map((d) => d.field)).toEqual(['upcDescription']);
     });
 
+    it('rechaza un JSON anidado en exceso con 400 en el campo, no 500', async () => {
+      const deep = `{"upcDescription":${'['.repeat(3000)}${']'.repeat(3000)}}`;
+      const res = await request(app.getHttpServer())
+        .post('/products')
+        .set('Cookie', admin)
+        .set('Content-Type', 'application/json')
+        .send(deep)
+        .expect(400);
+      expect(errorOf(res).details?.[0]?.field).toMatch(/^upcDescription\.0/);
+    });
+
     it('rechaza el carácter nulo en la búsqueda con 400 en q', async () => {
       const res = await as(admin).get('/products?q=%00').expect(400);
       expect(errorOf(res).details?.map((d) => d.field)).toEqual(['q']);

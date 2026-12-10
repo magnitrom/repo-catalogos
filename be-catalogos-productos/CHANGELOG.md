@@ -51,6 +51,7 @@ Todos los cambios notables de la API se documentan aquí. El formato sigue
 
 - Un texto con el carácter nulo en el cuerpo, la búsqueda o la ruta responde 400 con el campo en
   lugar de un error interno; los errores de validación ya no se repiten en `details`.
+- Un cuerpo JSON con más de 16 niveles anidados responde 400 en lugar de un error interno.
 - En los listados, un parámetro vacío se trata como ausente, de modo que el «Todos» de un filtro
   ya no responde con error. La búsqueda sin tildes no depende del idioma con que se creó la base.
 

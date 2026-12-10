@@ -1,5 +1,5 @@
 import { ValidationPipe, type ArgumentMetadata, type ValidationError } from '@nestjs/common';
-import { NULL_CHAR } from '../constants';
+import { NULL_CHAR, PayloadLimits } from '../constants';
 import { ERROR_MESSAGES, VALIDATION_MESSAGES } from '../messages';
 import type { FieldError } from './error-body';
 import { ValidationFailedException } from './validation-failed.exception';
@@ -32,28 +32,37 @@ export function toFieldErrors(errors: ValidationError[], parent?: string): Field
   });
 }
 
-/** Ruta del primer texto que contiene el carácter nulo, recorriendo objetos y listas. */
-export function findNullCharPath(value: unknown, path = ''): string | undefined {
-  if (typeof value === 'string') return value.includes(NULL_CHAR) ? path : undefined;
+/**
+ * Primer problema de la entrada que la validación no puede atender: un texto con el carácter nulo o
+ * un anidamiento más profundo que `PayloadLimits.MaxDepth` (desbordaría la pila: 500). El recorrido
+ * se corta en el límite, así que tampoco desborda.
+ */
+export function findInputProblem(value: unknown, path = '', depth = 0): FieldError | undefined {
+  if (typeof value === 'string') {
+    return value.includes(NULL_CHAR)
+      ? { field: path, message: VALIDATION_MESSAGES.nullChar() }
+      : undefined;
+  }
   if (value === null || typeof value !== 'object') return undefined;
+  if (depth >= PayloadLimits.MaxDepth) {
+    return { field: path, message: VALIDATION_MESSAGES.tooDeep() };
+  }
   for (const [key, child] of Object.entries(value)) {
-    const found = findNullCharPath(child, path ? `${path}.${key}` : key);
-    if (found !== undefined) return found;
+    const found = findInputProblem(child, path ? `${path}.${key}` : key, depth + 1);
+    if (found) return found;
   }
   return undefined;
 }
 
 /**
- * Validación global: rechaza el carácter nulo en cuerpo, query y parámetros (PostgreSQL no lo admite
- * y respondería 500), descarta y rechaza campos no declarados y convierte tipos.
+ * Validación global: rechaza el carácter nulo (PostgreSQL no lo admite) y el anidamiento excesivo
+ * en cuerpo, query y parámetros, que responderían 500; descarta y rechaza campos no declarados y convierte tipos.
  */
 class ApiValidationPipe extends ValidationPipe {
   override transform(value: unknown, metadata: ArgumentMetadata): Promise<unknown> {
     if (CLIENT_INPUT.has(metadata.type)) {
-      const field = findNullCharPath(value, metadata.data ?? '');
-      if (field !== undefined) {
-        throw new ValidationFailedException([{ field, message: VALIDATION_MESSAGES.nullChar() }]);
-      }
+      const problem = findInputProblem(value, metadata.data ?? '');
+      if (problem) throw new ValidationFailedException([problem]);
     }
     return super.transform(value, metadata) as Promise<unknown>;
   }
