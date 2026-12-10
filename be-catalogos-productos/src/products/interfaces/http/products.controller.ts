@@ -51,7 +51,7 @@ function toResponse(product: ProductRecord): ProductResponse {
 }
 
 /**
- * CRUD de productos (diseño HU-02). La auditoría la pone el servidor (ADR-014) y el UPC es fijo
+ * CRUD de productos (diseño HU-02). La auditoría la pone el servidor (ADR-022) y el UPC es fijo
  * desde el alta (ADR-021). Gana el último que guarda.
  */
 @ApiTags(Route.Products)
@@ -72,8 +72,8 @@ export class ProductsController {
   async list(@Query() query: ProductListQueryDto): Promise<ProductPageResponse> {
     const page = await this.listProducts.execute({
       q: query.q,
-      categoryCode: query.categoryCode || undefined,
-      subCategoryCode: query.subCategoryCode || undefined,
+      categoryCode: query.categoryCode,
+      subCategoryCode: query.subCategoryCode,
       page: toPageRequest(query, ProductSortField.Id),
     });
     return { ...page, items: page.items.map(toResponse) };

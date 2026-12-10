@@ -91,7 +91,8 @@ export class InMemoryUserAdminRepository implements UserAdminRepository {
   list(query: UserListQuery): Promise<Page<ManagedUserView>> {
     this.lastListQuery = query;
     const items = this.dir.users.map(view);
-    return Promise.resolve({ items, total: items.length, ...query.page });
+    const { page, pageSize } = query.page;
+    return Promise.resolve({ items, total: items.length, page, pageSize });
   }
   findByUsername(username: string): Promise<ManagedUserView | null> {
     const user = this.dir.users.find((u) => u.username === username);

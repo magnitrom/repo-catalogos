@@ -125,6 +125,10 @@ Un solo formato para todo error:
 | 503    | Base de datos no disponible (`/health`)                                                                                                 | —                           |
 | 500    | Error inesperado; el detalle queda en el log por `requestId`                                                                            | —                           |
 
+Un texto con el carácter nulo (`\u0000`) en el cuerpo, la query o la ruta responde 400 con
+`details` en ese campo y el mensaje «contiene un carácter no permitido». `details` no repite un
+mismo par `{ field, message }`.
+
 Mensajes de 401 que el Front puede mostrar tal cual: «Usuario o contraseña incorrectos», «Inicia
 sesión para continuar», «La sesión expiró. Inicia sesión de nuevo». De 403: «No tienes permiso para
 esta acción», «Debes cambiar tu contraseña temporal antes de continuar». De 429: «Demasiados
@@ -430,6 +434,8 @@ existe; 409 si dejaría sin administradores activos.
 | `sort`     | Un campo ordenable del recurso                                | `id`        |
 | `order`    | `asc` o `desc`                                                | `asc`       |
 
+- Un parámetro vacío o de solo espacios se trata como ausente (`?active=&page=` es la primera
+  página sin filtro): el «Todos» de un select puede enviarse vacío.
 - Los filtros se combinan con `q` (y lógico): `GET /products?q=agua&categoryCode=BEB&page=2`.
 - `%`, `_` y `\` en `q` se buscan literales, no son comodines.
 - A igual valor del campo de orden, desempata el `id` en el mismo sentido: una fila no se repite ni

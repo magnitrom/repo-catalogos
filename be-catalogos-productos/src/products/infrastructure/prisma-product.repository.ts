@@ -78,8 +78,8 @@ interface ProductListRow {
 function whereOf({ search, categoryCode, subCategoryCode }: ProductListQuery): Prisma.Sql {
   const conditions: Prisma.Sql[] = [];
   if (search) {
-    const pattern = escapeLikeSql(Prisma.sql`unaccent(lower(${search.text}))`);
-    const text = Prisma.sql`unaccent(lower(p.upc_description)) LIKE ('%' || ${pattern} || '%') ESCAPE '\\'`;
+    const pattern = escapeLikeSql(Prisma.sql`lower(unaccent(${search.text}))`);
+    const text = Prisma.sql`lower(unaccent(p.upc_description)) LIKE ('%' || ${pattern} || '%') ESCAPE '\\'`;
     conditions.push(
       search.upcDigits ? Prisma.sql`(${text} OR p.upc_code LIKE ${`%${search.upcDigits}%`})` : text,
     );

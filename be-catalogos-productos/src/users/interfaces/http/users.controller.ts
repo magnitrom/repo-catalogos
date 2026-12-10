@@ -38,7 +38,7 @@ export class UsersController {
   list(@Query() query: UserListQueryDto): Promise<Page<ManagedUserView>> {
     return this.listUsers.execute({
       q: query.q,
-      role: query.role || undefined,
+      role: query.role,
       active: query.active,
       page: toPageRequest(query, UserSortField.Id),
     });

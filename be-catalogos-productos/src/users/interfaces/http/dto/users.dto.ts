@@ -9,7 +9,7 @@ import {
   MaxLength,
 } from 'class-validator';
 import { UserSortField } from '../../../../common/enums';
-import { ToBoolean, TrimLower } from '../../../../common/http/dto-transforms';
+import { BlankAsAbsent, ToBoolean, TrimLower } from '../../../../common/http/dto-transforms';
 import { ListQueryDto } from '../../../../common/http/list-query.dto';
 import { VALIDATION_MESSAGES as V } from '../../../../common/messages';
 
@@ -60,12 +60,13 @@ export class CreatedUserResponse {
 export class UserListQueryDto extends ListQueryDto {
   @ApiPropertyOptional({ enum: UserSortField, default: UserSortField.Id })
   @IsOptional()
+  @BlankAsAbsent()
   @IsEnum(UserSortField, { message: V.oneOf(Object.values(UserSortField)) })
   sort?: UserSortField;
 
   @ApiPropertyOptional({ example: 'manager', description: 'Código de rol exacto' })
   @IsOptional()
-  @TrimLower()
+  @TrimLower({ blankAsAbsent: true })
   @IsString({ message: V.text })
   role?: string;
 

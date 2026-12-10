@@ -184,6 +184,28 @@ describe('Usuarios y roles (e2e)', () => {
     expect(usersOf(all).items.map((u) => u.username)).toContain(ADMIN.username);
   });
 
+  describe('Entrada robusta', () => {
+    it.each([
+      ['GET', '/users?q=%00', undefined, 'q'],
+      ['GET', '/users/a%00b', undefined, 'username'],
+      [
+        'POST',
+        '/roles',
+        { code: 'e2e-nul', name: 'x', permissions: ['products:read', 'x\u0000'] },
+        'permissions.1',
+      ],
+    ])(
+      'rechaza el carácter nulo con 400 en el campo, no 500 (%s %s)',
+      async (method, url, body, field) => {
+        const res =
+          method === 'GET'
+            ? await as(admin).get(url).expect(400)
+            : await as(admin).post(url, body).expect(400);
+        expect(errorOf(res).details?.map((d) => d.field)).toEqual([field]);
+      },
+    );
+  });
+
   describe('Listado', () => {
     const list = async (query = '') => usersOf(await as(admin).get(`/users${query}`).expect(200));
 
@@ -203,7 +225,12 @@ describe('Usuarios y roles (e2e)', () => {
       for (const u of page.items) expect(u.username).toContain('e2e-users');
     });
 
-    it.each(['_', '%25'])('trata %p como texto literal', async (q) => {
+    it('un parámetro vacío se trata como ausente', async () => {
+      const blank = await list('?page=&pageSize=&q=&sort=&order=&role=&active=%20');
+      expect(blank).toMatchObject({ total: (await list()).total, page: 1, pageSize: 20 });
+    });
+
+    it.each(['_', '%25', '%5C'])('trata %p como texto literal', async (q) => {
       expect((await list(`?q=${q}`)).total).toBe(0);
     });
 

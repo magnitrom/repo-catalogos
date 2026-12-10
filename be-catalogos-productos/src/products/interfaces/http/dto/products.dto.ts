@@ -10,7 +10,7 @@ import {
 } from 'class-validator';
 import { Patterns, ProductLimits } from '../../../../common/constants';
 import { ProductSortField } from '../../../../common/enums';
-import { Trim, TrimUpper } from '../../../../common/http/dto-transforms';
+import { BlankAsAbsent, Trim, TrimUpper } from '../../../../common/http/dto-transforms';
 import { ListQueryDto } from '../../../../common/http/list-query.dto';
 import { VALIDATION_MESSAGES as V } from '../../../../common/messages';
 
@@ -106,18 +106,19 @@ export class ProductResponse {
 export class ProductListQueryDto extends ListQueryDto {
   @ApiPropertyOptional({ enum: ProductSortField, default: ProductSortField.Id })
   @IsOptional()
+  @BlankAsAbsent()
   @IsEnum(ProductSortField, { message: V.oneOf(Object.values(ProductSortField)) })
   sort?: ProductSortField;
 
   @ApiPropertyOptional({ example: 'BEB' })
   @IsOptional()
-  @TrimUpper()
+  @TrimUpper({ blankAsAbsent: true })
   @IsString({ message: V.text })
   categoryCode?: string;
 
   @ApiPropertyOptional({ example: 'BEB-AGU' })
   @IsOptional()
-  @TrimUpper()
+  @TrimUpper({ blankAsAbsent: true })
   @IsString({ message: V.text })
   subCategoryCode?: string;
 }

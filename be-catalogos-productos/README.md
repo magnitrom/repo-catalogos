@@ -3,8 +3,6 @@
 API del Catálogo de Productos UPC. NestJS, TypeScript, PostgreSQL y Prisma. Reglas en
 [`docs/GOVERNANCE.md`](docs/GOVERNANCE.md); decisiones en [`docs/adr/`](docs/adr/README.md).
 
-> Las secciones de productos, catálogo, Arquitectura y Cómo agregar un campo se completan con HU-02.
-
 ## Requisitos
 
 - Node.js 22 LTS o superior y npm.
@@ -20,6 +18,15 @@ npm run db:load              # carga inicial del CSV
 npm run start:dev            # http://localhost:3000
 curl http://localhost:3000/health
 # {"status":"ok","api":"ok","database":"ok"}; 503 con "database":"error" si la base no responde
+```
+
+En contenedor, desde la raíz del repositorio (con este `.env` ya copiado: de él toma `JWT_SECRET` y
+el resto; la conexión a la base la fija el compose):
+
+```bash
+docker compose --profile api up -d --build   # aplica las migraciones al arrancar
+docker compose ps                            # "api" pasa a (healthy) cuando /health responde
+docker compose exec api npm run db:load:prod # carga inicial dentro del contenedor
 ```
 
 Con la API en marcha, el contrato vivo está en `http://localhost:3000/docs` (OpenAPI) y el contrato
@@ -99,7 +106,7 @@ curl -b c.txt "$API/products?q=azucar&categoryCode=beb&sort=upcDescription&order
 curl -b c.txt "$API/products?q=0104"                          # dígitos: busca en el UPC
 curl -b c.txt "$API/users?role=manager&active=true&sort=username"
 curl -b c.txt -X POST $API/products -H 'Content-Type: application/json' \
-  -d '{"upcDescription":"Agua 600 ml","upcCode":"099999000001","categoryCode":"BEB","subCategoryCode":"BEB-AGU"}'
+  -d '{"upcDescription":"Agua 600 ml","upcCode":"012345678905","categoryCode":"BEB","subCategoryCode":"BEB-AGU"}'
 curl -b c.txt -X PATCH $API/products/<id> -H 'Content-Type: application/json' \
   -d '{"subCategoryCode":"BEB-JUG"}'                          # 200; updatedDate y modifiedBy cambian
 curl -b c.txt -X PATCH $API/products/<id> -H 'Content-Type: application/json' \
@@ -168,6 +175,71 @@ npm test                     # unitarias: carga, autenticación, usuarios, roles
 npm run test:e2e             # requiere la base del compose migrada y cargada (db:load)
 npm run lint
 ```
+
+## Arquitectura
+
+Hexagonal por módulo (`auth`, `users`, `products`, `load`); `catalog` y `health` son servicios
+simples de lectura. La dependencia apunta hacia adentro: `domain/` y `application/` no importan
+NestJS, Prisma ni HTTP (lo vigila ESLint).
+
+```text
+interfaces/http, interfaces/cli   controladores, DTO, guard, comando de consola
+        │ llaman a
+application/                      casos de uso y puertos (interfaces)
+        │ usan
+domain/                           reglas: UpcCode, producto, errores de negocio
+        ▲ implementan los puertos
+infrastructure/                   adaptadores: Prisma, bcrypt, JWT, CSV, reloj
+```
+
+| Puerto                | Adaptador                   | Para qué                                     |
+| --------------------- | --------------------------- | -------------------------------------------- |
+| `ProductRepository`   | `PrismaProductRepository`   | Productos: alta, edición, listado y búsqueda |
+| `SubCategoryLookup`   | `PrismaSubCategoryLookup`   | Validar categoría y subcategoría del cuerpo  |
+| `UserRepository`      | `PrismaUserRepository`      | Usuario y permisos para login y sesión       |
+| `SessionRepository`   | `PrismaSessionRepository`   | Sesiones y refresh tokens rotados            |
+| `TokenService`        | `JwtTokenService`           | Firmar y verificar el access token (HS256)   |
+| `PasswordHasher`      | `BcryptPasswordHasher`      | Hash de contraseñas                          |
+| `UserAdminRepository` | `PrismaUserAdminRepository` | Administración de usuarios                   |
+| `RoleRepository`      | `PrismaRoleRepository`      | Roles y sus permisos                         |
+| `CatalogSource`       | `CsvCatalogSource`          | Leer el CSV de la carga inicial              |
+| `LoadRepository`      | `PrismaLoadRepository`      | Guardar la carga en una transacción          |
+| `LoadReport`          | `JsonLoadReport`            | Reporte por fila en `reports/`               |
+| `Clock`               | `SystemClock`               | Fechas de auditoría                          |
+| `RandomSource`        | `CryptoRandomSource`        | Contraseñas temporales y tokens              |
+
+En las pruebas unitarias cada puerto tiene un doble en memoria (`*.test-doubles.ts`).
+
+Recorrido de `POST /products`:
+
+1. `SessionGuard` (global) lee la cookie o el `Bearer`, valida la sesión en la base y exige el
+   permiso `products:create` que declara el controlador: 401 o 403.
+2. El pipe global rechaza el carácter nulo y valida `CreateProductDto` (quita espacios, pasa los
+   códigos a mayúsculas, rechaza campos no declarados): 400 con `details`.
+3. `ProductsController.create` llama al caso de uso `CreateProduct` con el usuario de la sesión.
+4. `CreateProduct`: `UpcCode.parse` (12 dígitos), categoría y subcategoría coherentes
+   (`SubCategoryLookup`), UPC no repetido (`ProductRepository`) y auditoría con `Clock`.
+5. `PrismaProductRepository.create` inserta; si otra petición ganó la carrera, la restricción
+   `uq_products_upc_code` (P2002) se traduce a `DuplicateUpcCodeError`.
+6. El filtro global convierte los errores de negocio en 400, 404 o 409 con `requestId`.
+
+## Cómo agregar un campo o un endpoint
+
+Un campo nuevo en productos, por ejemplo `brand`:
+
+1. `prisma/schema.prisma` y `npm run db:migrate:dev -- --name products_brand` (genera la migración).
+2. `domain/product.ts`: el campo en `ProductInput` y `ProductRecord`, con su regla si la tiene.
+3. `application/`: los casos de uso que lo reciben y el puerto si cambia su firma; prueba unitaria
+   con el doble en memoria.
+4. `infrastructure/prisma-product.repository.ts`: leerlo y guardarlo (también en el `SELECT` del
+   listado).
+5. `interfaces/http/dto/products.dto.ts`: validación en los DTO de entrada y `ProductResponse`.
+6. Prueba e2e, `docs/CONTRACT.md` y `CHANGELOG.md`.
+
+Un endpoint nuevo: caso de uso en `application/` con su prueba, método en el controlador con
+`@RequirePermission(...)` (o `@Public()`), DTO en `interfaces/http/dto/`, textos en
+`src/common/messages/`, prueba e2e, contrato y CHANGELOG. Un permiso nuevo va en el enum
+`Permission` y en la carga inicial, que se lo da al rol admin.
 
 ## Diferencias con el enunciado
 

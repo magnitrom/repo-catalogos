@@ -10,6 +10,17 @@ export const PageDefaults = {
   SearchMax: 100,
 } as const;
 
+/** Carácter que PostgreSQL no admite en `text`: la API lo rechaza con 400 antes de validar. */
+export const NULL_CHAR = '\u0000';
+
+/**
+ * Límites de la entrada del cliente. `MaxDepth`: niveles de objetos y listas anidados; ningún cuerpo
+ * de la API pasa de tres y class-transformer desborda la pila hacia los 2000.
+ */
+export const PayloadLimits = {
+  MaxDepth: 16,
+} as const;
+
 /** Esquemas de seguridad declarados en OpenAPI. */
 export const ApiSecurity = {
   Cookie: 'cookie',

@@ -109,6 +109,17 @@ describe('Productos (e2e)', () => {
         .replace(/\p{Diacritic}/gu, '')
         .toLowerCase();
 
+    it('un parámetro vacío o de solo espacios se trata como ausente', async () => {
+      const ids = (p: { items: { id: number }[] }) => p.items.map((i) => i.id);
+      const plain = await list();
+      const blank = await list(
+        '?page=&pageSize=&q=&sort=&order=&categoryCode=&subCategoryCode=%20',
+      );
+      expect(blank).toMatchObject({ total: plain.total, page: 1, pageSize: 20 });
+      expect(ids(blank)).toEqual(ids(plain));
+      expect((await list('?page=%20&pageSize=%20')).page).toBe(1);
+    });
+
     it('sin parámetros devuelve la primera página de 20 ordenada por id', async () => {
       const page = await list();
       expect(page).toMatchObject({ page: 1, pageSize: 20 });
@@ -289,6 +300,48 @@ describe('Productos (e2e)', () => {
   ])('POST rechaza con 400: %s', async (_case, body, field) => {
     const res = await as(admin).post('/products', body).expect(400);
     expect(errorOf(res).details?.map((d) => d.field)).toContain(field);
+  });
+
+  describe('Entrada robusta', () => {
+    const pairs = (res: request.Response) =>
+      (errorOf(res).details ?? []).map((d) => `${d.field}|${d.message}`);
+
+    it('rechaza el carácter nulo en el cuerpo con 400 en el campo, no 500', async () => {
+      const res = await as(admin)
+        .post('/products', { ...valid, upcDescription: 'a\u0000b' })
+        .expect(400);
+      expect(errorOf(res).details?.map((d) => d.field)).toEqual(['upcDescription']);
+    });
+
+    it('rechaza un JSON anidado en exceso con 400 en el campo, no 500', async () => {
+      const deep = `{"upcDescription":${'['.repeat(3000)}${']'.repeat(3000)}}`;
+      const res = await request(app.getHttpServer())
+        .post('/products')
+        .set('Cookie', admin)
+        .set('Content-Type', 'application/json')
+        .send(deep)
+        .expect(400);
+      expect(errorOf(res).details?.[0]?.field).toMatch(/^upcDescription\.0/);
+    });
+
+    it('rechaza el carácter nulo en la búsqueda con 400 en q', async () => {
+      const res = await as(admin).get('/products?q=%00').expect(400);
+      expect(errorOf(res).details?.map((d) => d.field)).toEqual(['q']);
+    });
+
+    it.each([
+      ['/products?page=abc', 'GET'],
+      ['/products', 'POST'],
+    ])('no repite errores en details (%s %s)', async (url, method) => {
+      const res =
+        method === 'GET'
+          ? await as(admin).get(url).expect(400)
+          : await as(admin)
+              .post(url, { ...valid, upcCode: 731135748917 })
+              .expect(400);
+      expect(pairs(res).length).toBeGreaterThan(0);
+      expect(new Set(pairs(res)).size).toBe(pairs(res).length);
+    });
   });
 
   it.each([
