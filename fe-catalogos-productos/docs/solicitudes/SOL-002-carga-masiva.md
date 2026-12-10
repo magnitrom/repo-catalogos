@@ -200,5 +200,13 @@ diferencias, ya aplicadas en el Front:
 | Carga por consola     | `source: cli` con `uploadedBy: "consola"`                    | La maquetación siembra así las dos corridas de la CLI               |
 | Orden de las filas    | `outcome` ordena por gravedad                                | Sin cambio: la columna ya se llamaba igual                          |
 
-`HttpImportsGateway` ya está escrito contra el 1.4. Se activa con `NEXT_PUBLIC_IMPORTS_SOURCE=api`
-cuando la API publique `/imports`; mientras tanto sigue la maquetación.
+`HttpImportsGateway` está escrito contra el 1.4 y se activa con `NEXT_PUBLIC_IMPORTS_SOURCE=api`.
+Verificado contra la rama `feature/carga-masiva` de la API (contrato 1.4) sin cambios en el Front:
+
+- histórico con la carga de consola (`consola`) y la web; subida de `data/productos.csv` con su
+  mapeo → 104 / 3 / 4 / 9, 0 nuevos y 111 existentes;
+- filtros del detalle (16 con hallazgos, 9 rechazadas, 120 en total), valores de cada fila y
+  descarga del reporte (120 filas);
+- dos subidas simultáneas: 202 y 409; el gerente no ve el menú y la API le responde 403.
+
+Mientras esa rama no llegue a `main`, el valor por defecto sigue siendo `mock`.
