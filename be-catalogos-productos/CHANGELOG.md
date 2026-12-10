@@ -12,6 +12,13 @@ Todos los cambios notables de la API se documentan aquí. El formato sigue
   (`docs/GOVERNANCE.md`, `AGENTS.md`).
 - Registro de decisiones de arquitectura con 16 ADR sobre las diferencias con el enunciado
   (`docs/adr/`).
+- Esquema de base de datos completo: catálogo, productos, usuarios, roles, permisos y sesiones, con
+  el código UPC único y validado como 12 dígitos (HU-01).
+- Carga inicial del CSV con `npm run db:load`: cada fila queda aceptada, normalizada, aceptada con
+  observaciones o rechazada con su motivo; resumen en consola y reporte por fila (HU-01).
+- La carga crea los roles, los permisos y los dos usuarios de prueba, y puede repetirse sin duplicar
+  ni modificar datos (HU-01).
+- `GET /health` informa si la API y la base de datos responden (HU-01).
 
 ### Cambiado
 
