@@ -11,4 +11,8 @@ export const Patterns = {
   DayFirstDateTime: /^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})(?::(\d{2}))?$/,
   IsoMilliseconds: /\.\d{3}Z$/,
   NumericId: /^\d+$/,
+  /** Duración de las variables de entorno: `30s`, `15m`, `8h`, `7d`. */
+  Duration: /^(\d+)([smhd])$/,
+  /** UUID en minúsculas o mayúsculas, como el `x-request-id` que acepta la API. */
+  Uuid: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
 } as const;
