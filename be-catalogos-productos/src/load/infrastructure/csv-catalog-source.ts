@@ -30,7 +30,7 @@ export class CsvCatalogSource implements CatalogSource {
       info: true,
       relax_column_count: true,
       skip_empty_lines: true,
-    }) as ParsedRecord[];
+    }) as unknown as ParsedRecord[];
     const [header, ...data] = records;
     const found = header?.record.map((h) => h.trim()) ?? [];
     if (found.join(',') !== CSV_HEADER.join(',')) throw new InvalidCsvHeaderError(found);
